@@ -3208,7 +3208,7 @@ function route() {
       app.innerHTML = '<div class="panel"><div class="empty">Загрузка…</div></div>';
     }
   }, 90);
-  const R = { '': pgHome, undefined: pgHome, table: pgTable, fixtures: pgFixtures, match: pgMatch, draw: pgDraw, leaders: pgLeaders, predictions: async (app) => (await ensureExt()).renderPredictionsPage(app), tv: async (app) => (await ensureMatchTv()).renderMatchTvPage(app), national: pgNational, stadiums: async (app, a) => (await ensureStadiums()).renderStadiumsPage(app, a), weather: (app, a, b) => { if (S.me?.role !== 'admin') { location.hash = '#/'; return pgHome(app); } return pgWeather(app, a, b); }, regulations: pgHome, club: pgClub, admin: pgAdmin, login: pgLogin, team: pgTeamStats };
+  const R = { '': pgHome, undefined: pgHome, table: pgTable, fixtures: pgFixtures, match: pgMatch, draw: pgDraw, leaders: pgLeaders, predictions: async (app) => (await ensureExt()).renderPredictionsPage(app), tv: async (app) => (await ensureMatchTv()).renderMatchTvPage(app), national: pgNational, stadiums: async (app, a) => (await ensureStadiums()).renderStadiumsPage(app, a), 'peoples-rating': async (app) => (await ensureStadiumAct()).renderPeoplesRatingPage(app), weather: (app, a, b) => { if (S.me?.role !== 'admin') { location.hash = '#/'; return pgHome(app); } return pgWeather(app, a, b); }, regulations: pgHome, club: pgClub, admin: pgAdmin, login: pgLogin, team: pgTeamStats };
   Promise.resolve((R[page] || pgHome)(app, a, b)).catch(x => {
     if (rSeq === ROUTE_SEQ && app && app.isConnected) {
       app.innerHTML = `<div class="panel warn">${e(x.message)}</div>`;
@@ -4976,6 +4976,7 @@ ${isMot ? `
   </div>
   ${S.me?.role === 'admin' ? `<button id="btn_toggle_mot_match" class="btn alt sm" type="button" style="white-space:nowrap;border-color:#d97706;color:#854d0e;font-weight:700">${f.matchOfTheTourManual === true ? '↺ Вернуть автовыбор тура' : '✕ Снять статус матча тура'}</button>` : ''}
 </div>` : ''}
+<div id="sa_match_strip_host">${window.__RPL_STADIUM_ACT__ ? window.__RPL_STADIUM_ACT__.renderMatchdaySummaryStrip(M) : ''}</div>
 ${f.pen && Array.isArray(f.pen.kicks) && f.pen.kicks.length ? `
 <div class="panel" style="background:#fefce8;border-color:#fde047">
   <div class="row sp" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
@@ -5020,6 +5021,13 @@ ${motm && motmPlayer ? `
         location.hash = '#/';
       }
     };
+  }
+
+  if (!window.__RPL_STADIUM_ACT__) {
+    ensureStadiumAct().then(sa => {
+      const host = app.querySelector('#sa_match_strip_host');
+      if (host && host.isConnected) host.innerHTML = sa.renderMatchdaySummaryStrip(M);
+    }).catch(() => {});
   }
 
   const mtEl = $('#mt');
@@ -8033,7 +8041,7 @@ async function pgTeamStats(app, teamId) {
 }
 
 /* ───── клуб ───── */
-let CT = 'matches', CTT = 'rpl', CT_STAFF = 'catalog', CLUB_TID = '', CLUB_TRQ_TAB = 'pending', ROSTER_LOAN_FILTER = 'all', LOGISTICS_PRESELECT_FID = '', CLUB_STAFF_OPEN = false;
+let CT = 'matches', CTT = 'rpl', CT_STAFF = 'catalog', CLUB_TID = '', CLUB_TRQ_TAB = 'pending', ROSTER_LOAN_FILTER = 'all', LOGISTICS_PRESELECT_FID = '', STADIUM_PRESELECT_FID = '', CLUB_STAFF_OPEN = false;
 let WATCHLIST_FILTER = 'all', WATCHLIST_SEARCH = '', WATCHLIST_PREFILL = null;
 let COACH_WL_FILTER = 'all', COACH_WL_SEARCH = '';
 let FAMILY_WB = { leftId: '', rightId: '', leftQ: '', rightQ: '', leftPos: 'ALL', rightPos: 'ALL', leftSel: new Set(), rightSel: new Set(), autoReg: true, leftScroll: 0, rightScroll: 0 };
@@ -8118,6 +8126,7 @@ async function pgClub(app) {
           : `<span class="tag" style="background:#f0fdf4;color:#166534;border-color:#86efac;font-weight:700" title="Клуб с владельцем: обязательны заявка, штаб, состав и выезд (иначе ТП 0:3)">👤 С владельцем (контроль обязательств)</span>`}
         ${c.team.city ? `<span class="tag">${e(c.team.city)}</span>` : ''}
         ${c.team.stadium ? `<button type="button" class="tag" data-open-stadium="${e(c.team.stadiumId || c.team.id)}" title="Открыть паспорт стадиона" style="cursor:pointer">🏟 ${e(c.team.stadium)}${c.team.stadiumInfo?.capacity ? ` · ${Number(c.team.stadiumInfo.capacity).toLocaleString('ru-RU')} м.` : ''}</button>` : ''}
+        ${c.fanRating ? `<a href="#/peoples-rating" class="tag" style="background:#f0fdf4;color:#166534;border-color:#86efac;font-weight:700;text-decoration:none" title="Народный рейтинг работы с болельщиками">🔥 Народный рейтинг: ${Number(c.fanRating.score || 50)}/100</a>` : ''}
         <span class="tag" style="background:${(c.budget || 0) < 0 ? '#fee2e2' : '#fef3c7'};color:${(c.budget || 0) < 0 ? '#991b1b' : '#92400e'};font-weight:800">💰 Бюджет: ${e(c.formattedBudget || ((c.budget || 0) < 0 ? '-€' + Math.abs(Math.round(c.budget || 0)).toLocaleString('ru-RU') : '€' + Math.round(c.budget || 0).toLocaleString('ru-RU')))}</span>
       </div>
       <h1 style="margin:0">${e(c.team.name)}</h1>
@@ -8179,6 +8188,7 @@ async function pgClub(app) {
 
   <div class="tabs">
     <button data-t="matches" class="${CT === 'matches' ? 'on' : ''}">Матчи и тактика</button>
+    <button data-t="stadium" class="${CT === 'stadium' ? 'on' : ''}" style="${(c.stadiumMatchday?.motNeedActionCount || 0) > 0 && CT !== 'stadium' ? 'background:#fefce8;color:#854d0e;font-weight:700;border-color:#f59e0b' : ''}">🎭 Стадион и шоу ${(c.stadiumMatchday?.motNeedActionCount || 0) > 0 ? `(⭐ ${c.stadiumMatchday.motNeedActionCount})` : ''}</button>
     <button data-t="logistics" class="${CT === 'logistics' ? 'on' : ''}" style="${(c.awayLogistics?.unplannedCount || 0) > 0 && CT !== 'logistics' ? 'background:#fffbeb;color:#92400e;font-weight:700' : ''}">✈️ Выезд и логистика ${(c.awayLogistics?.unplannedCount || 0) ? `(${c.awayLogistics.unplannedCount})` : ''}</button>
     <button data-t="stats" class="${CT === 'stats' ? 'on' : ''}">📊 Статистика</button>
     <button data-t="squad" class="${CT === 'squad' ? 'on' : ''}">Состав и заявка (${c.squad.length}/${c.squadMax} · ${(c.roster || c.squad).length})</button>
@@ -11465,6 +11475,14 @@ async function pgClub(app) {
     return;
   }
 
+  if (CT === 'stadium') {
+    const saExt = await ensureStadiumAct();
+    const fid = STADIUM_PRESELECT_FID;
+    STADIUM_PRESELECT_FID = '';
+    await saExt.renderClubStadiumTab(cb, c, () => pgClub(app), fid);
+    return;
+  }
+
   if (CT === 'logistics') {
     const logExt = await ensureLogistics();
     const fid = LOGISTICS_PRESELECT_FID;
@@ -11609,6 +11627,18 @@ async function pgClub(app) {
     const subFormatLine = isFriendlyCard
       ? `<div class="muted small" style="margin-top:6px">⏱ <b>Формат:</b> ${e(matchFmtCard.label)} · 🔄 <b>Замены:</b> ${e(subRulesCard.label)} · ⚖️ <b>При ничьей:</b> ${e(tbRuleCard.shortLabel)} · 📺 <b>VAR:</b> ${e(varRuleCard.shortLabel)}${(f.friendlyConditions || f.note) ? ` · <i>${e(f.friendlyConditions || f.note)}</i>` : ''}</div>`
       : '';
+    const stadItem = !isIntra ? (c.stadiumMatchday?.upcoming || []).find(sx => sx.fixtureId === f.id) : null;
+    const stadHomeRole = stadItem ? stadItem.role === 'home' : f.home === c.team.id;
+    const stadShowCnt = (stadItem?.plan?.showActivities || []).length;
+    const stadMotRemaining = stadItem && stadHomeRole && stadItem.isMatchOfTheTour && !stadItem.forecast?.motCompliant
+      ? Math.max(1, 2 - stadShowCnt)
+      : 0;
+    const stadMotAlert = stadMotRemaining > 0 && !stadItem?.locked;
+    const stadBtnLabel = stadItem
+      ? (stadHomeRole
+          ? (stadMotAlert ? `⭐ Шоу Матча тура (${stadItem.forecast?.price || 800} ₽)` : `🎭 Билеты (${stadItem.forecast?.price || 800} ₽) и шоу`)
+          : `🎟️ Гостевой сектор (${stadItem.forecast?.effectiveAwayQuotaPct || 10}%)`)
+      : '';
     return `<div class="panel" data-f="${f.id}">
       <div class="row sp">
         <div class="t-cell" style="align-items:flex-start">
@@ -11618,13 +11648,15 @@ async function pgClub(app) {
             <div style="margin-top:3px">${formatFxTimes(f)}</div>
           </div>
         </div>
-        <span>${f.noRestrictions ? '<span class="tag" style="background:#ecfeff;color:#0e7490;border-color:#67e8f9;font-weight:700">🔓 Без ограничений</span> ' : ''}${f.postponed ? '<span class="tag" style="background:#fef3c7;color:#92400e;border-color:#fde68a;font-weight:700" title="Матч перенесён">📅 Перенесён</span> ' : ''}${isIntra ? '<span class="tag" style="background:#f0fdf4;color:#15803d;border-color:#86efac">спарринг</span> ' : ''}${f.derby ? '<span class="tag derby">дерби</span> ' : ''}${f.rivalry ? '<span class="tag" style="background:#ede9fe;color:#5b21b6;border-color:#c4b5fd">принципиальный</span> ' : ''}${statusBadge}${logStatusBadge}${lockBadgeHtml}</span>
+        <span>${f.isMatchOfTheTour ? '<span class="tag mot" style="font-weight:700">⭐ Матч тура</span> ' : ''}${f.noRestrictions ? '<span class="tag" style="background:#ecfeff;color:#0e7490;border-color:#67e8f9;font-weight:700">🔓 Без ограничений</span> ' : ''}${f.postponed ? '<span class="tag" style="background:#fef3c7;color:#92400e;border-color:#fde68a;font-weight:700" title="Матч перенесён">📅 Перенесён</span> ' : ''}${isIntra ? '<span class="tag" style="background:#f0fdf4;color:#15803d;border-color:#86efac">спарринг</span> ' : ''}${f.derby ? '<span class="tag derby">дерби</span> ' : ''}${f.rivalry ? '<span class="tag" style="background:#ede9fe;color:#5b21b6;border-color:#c4b5fd">принципиальный</span> ' : ''}${statusBadge}${logStatusBadge}${lockBadgeHtml}</span>
       </div>
       ${subFormatLine}
+      ${stadMotAlert ? `<div style="margin-top:8px;font-size:12.5px;padding:7px 12px;border-radius:7px;border:1px solid #f59e0b;background:#fefce8;color:#854d0e;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>⭐ Матч тура:</b> нужно выбрать минимум 2 предматчевые активности на стадионе (звёзды, плакаты, огни) — осталось ${stadMotRemaining}.</span></div>` : ''}
       ${bonusStripHtml}
       ${(f.techRisk || []).length ? `<div style="margin-top:8px;font-size:12.5px;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:6px 12px">⚠ Недостаточно доступных игроков в заявке: ${f.techRisk.map(e).join('; ')}.</div>` : ''}
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn alt sm open">${openBtnLabel}</button>
+        ${stadItem ? `<button type="button" class="btn alt sm open-stadium-plan" data-stad-fid="${e(f.id)}" style="${stadMotAlert ? 'background:#fefce8;border-color:#d97706;color:#854d0e;font-weight:700;' : ''}white-space:nowrap">${stadBtnLabel}</button>` : ''}
         ${logInfo ? `<button type="button" class="btn alt sm open-logistics" data-log-fid="${e(f.id)}" style="white-space:nowrap">${logBtnLabel}</button>` : ''}
         ${!isIntra && !hasActiveBonus ? `<button type="button" class="btn alt sm open-bonuses" data-bonus-fid="${e(f.id)}" data-has-bonus="0" ${timeLocked ? 'disabled title="До начала матча осталось менее 10 минут"' : ''}>💰 Премиальные на матч</button>` : ''}
         ${isIntra ? `<button type="button" class="btn sm intra-cancel" data-intra-cancel="${e(f.id)}" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5" ${timeLocked ? 'disabled title="Отмена спарринга закрыта менее чем за 10 минут до матча"' : ''}>Отменить спарринг</button>` : ''}
@@ -11698,6 +11730,11 @@ async function pgClub(app) {
       p.querySelector('.open')?.remove();
       if (f?.intraSquad) intraLineupForm(p.querySelector('.form'), f, c, withT, app);
       else lineupForm(p.querySelector('.form'), f, c, withT, app);
+    });
+    p.querySelector('.open-stadium-plan')?.addEventListener('click', () => {
+      STADIUM_PRESELECT_FID = p.querySelector('.open-stadium-plan')?.dataset.stadFid || f?.id || '';
+      CT = 'stadium';
+      pgClub(app);
     });
     p.querySelector('.open-logistics')?.addEventListener('click', () => {
       LOGISTICS_PRESELECT_FID = p.querySelector('.open-logistics')?.dataset.logFid || f?.id || '';
@@ -25183,6 +25220,18 @@ function ensureStadiums() {
     const check = () => {
       if (window.__RPL_STADIUMS__) return resolve(window.__RPL_STADIUMS__);
       if (Date.now() - started > 10000) return reject(new Error('Модуль стадионов не загрузился'));
+      setTimeout(check, 20);
+    };
+    check();
+  });
+}
+function ensureStadiumAct() {
+  if (window.__RPL_STADIUM_ACT__) return Promise.resolve(window.__RPL_STADIUM_ACT__);
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const check = () => {
+      if (window.__RPL_STADIUM_ACT__) return resolve(window.__RPL_STADIUM_ACT__);
+      if (Date.now() - started > 10000) return reject(new Error('Модуль стадионных активностей не загрузился'));
       setTimeout(check, 20);
     };
     check();

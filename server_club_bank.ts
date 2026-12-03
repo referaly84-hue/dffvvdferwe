@@ -81,6 +81,7 @@ export type TxCategoryKey =
   | "transfers"
   | "sponsors"
   | "prizes"
+  | "stadium"
   | "bonuses"
   | "logistics"
   | "fines"
@@ -91,6 +92,7 @@ const CATEGORY_META: Record<TxCategoryKey, { label: string; color: string; short
   transfers: { label: "Трансферы и контракты", shortLabel: "Трансферы", color: "#2563eb" },
   sponsors: { label: "Спонсоры и РФС", shortLabel: "Спонсоры", color: "#eab308" },
   prizes: { label: "Призовые турниров", shortLabel: "Призовые", color: "#16a34a" },
+  stadium: { label: "Билеты и шоу на стадионе", shortLabel: "Стадион", color: "#059669" },
   bonuses: { label: "Премиальные за матчи", shortLabel: "Премии", color: "#0d9488" },
   logistics: { label: "Выездная логистика", shortLabel: "Логистика", color: "#7c3aed" },
   fines: { label: "КДК и дисциплина", shortLabel: "КДК", color: "#dc2626" },
@@ -118,6 +120,9 @@ export function classifyTxCategory(h: any): TxCategoryKey {
   }
   if (t.includes("prize") || lbl.includes("приз")) {
     return "prizes";
+  }
+  if (t.includes("stadium_") || lbl.includes("билеты") || lbl.includes("стадион")) {
+    return "stadium";
   }
   if (t.includes("match_bonus") || lbl.includes("преми")) {
     return "bonuses";
@@ -208,6 +213,7 @@ export function buildClubBankSummary(ctx: ClubBankContext, teamId: string) {
     transfers: { key: "transfers", ...CATEGORY_META.transfers, inflow: 0, outflow: 0, count: 0 },
     sponsors: { key: "sponsors", ...CATEGORY_META.sponsors, inflow: 0, outflow: 0, count: 0 },
     prizes: { key: "prizes", ...CATEGORY_META.prizes, inflow: 0, outflow: 0, count: 0 },
+    stadium: { key: "stadium", ...CATEGORY_META.stadium, inflow: 0, outflow: 0, count: 0 },
     bonuses: { key: "bonuses", ...CATEGORY_META.bonuses, inflow: 0, outflow: 0, count: 0 },
     logistics: { key: "logistics", ...CATEGORY_META.logistics, inflow: 0, outflow: 0, count: 0 },
     fines: { key: "fines", ...CATEGORY_META.fines, inflow: 0, outflow: 0, count: 0 },

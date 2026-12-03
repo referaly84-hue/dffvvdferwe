@@ -175,6 +175,15 @@ import {
   createMatchTvController,
   type MatchTvShowContext,
 } from "./server_matchtv_show.ts";
+import {
+  buildStadiumMatchImpact,
+  ensureStadiumActivitiesDb,
+  getClubFanRatingSummary,
+  getClubMatchdayHub,
+  registerStadiumActivitiesRoutes,
+  settleMatchdayStadium,
+  type StadiumActivitiesServerContext,
+} from "./server_stadium_activities.ts";
 
 // src/logos.ts
 var OFFICIAL_SERVER_LOGOS = {
@@ -8841,6 +8850,8 @@ function seed() {
     playerMorale: {},
     playerTalks: {},
     clubActivity: {},
+    stadiumMatchPlans: {},
+    clubFanRatings: {},
     telegramAdminMessages: [],
     stadiums: []
   };
@@ -10658,6 +10669,7 @@ function load() {
     db.clubFinesProcessed = {};
   }
   ensureMoraleStores(db);
+  ensureStadiumActivitiesDb(db);
   sanitizeNoOvrRatingData(db);
   delete db.insiderPosts;
   delete db.eskCases;
@@ -16336,6 +16348,7 @@ async function buildCtx(f) {
     home: buildMatchBonusImpact(getBonusesCtx(), f, f.home, ctx.lineup.home),
     away: buildMatchBonusImpact(getBonusesCtx(), f, f.away, ctx.lineup.away)
   };
+  ctx.stadiumActivity = buildStadiumMatchImpact(getStadiumActCtx(), f);
   const miss = (s) => squadOf(f[s]).filter((p) => !isAvail(p, f.date, f.comp, f[s])).map((p) => `${p.name} (${unavailText(p, f.date, f.comp, f[s]) || "\u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D"})`);
   ctx.missing = { home: miss("home"), away: miss("away") };
   const cH = getCoachForTeam(f.home), cA = getCoachForTeam(f.away);
@@ -16835,6 +16848,15 @@ ${refInfo()}
 `;
     }
     u += `
+`;
+  }
+  if (ctx.stadiumActivity) {
+    const sa = ctx.stadiumActivity;
+    const isOpeningOrPre = a <= 1 && !ctx.isExtraTimePhase;
+    u += `4.2. СТАДИОН, ПОСЕЩАЕМОСТЬ, ПРЕДМАТЧЕВОЕ ШОУ И ТРИБУНЫ:
+- Арена и зрители: «${sa.arenaName}», на матче присутствует ${Number(sa.totalAttendance || 0).toLocaleString("ru-RU")} из ${Number(sa.capacity || 0).toLocaleString("ru-RU")} зрит. (${sa.fillPct}%), из них гостевой сектор ${A} — ${Number(sa.awayFans || 0).toLocaleString("ru-RU")} болельщиков (квота ${sa.effectiveAwayQuotaPct}%${sa.awayBuyoutPct >= 50 ? `, клуб выкупил ${sa.awayBuyoutPct}% сектора и продал фанатам по ${sa.awayResalePriceRub} ₽` : ""}). Цена билетов хозяев: ${sa.homeTicketPriceRub} ₽.
+- Атмосфера на трибунах: ${sa.atmosphereLabel} (индекс домашнего шума ${sa.homeSupportScore}/100, гостевого сектора ${sa.awaySupportScore}/100).${sa.showHighlights ? `\n- Предматчевое шоу и активности: ${sa.showHighlights}.` : ""}${sa.homeAppealText ? `\n- Призыв хозяев к своим болельщикам: «${sa.homeAppealText}».` : ""}${sa.awayAppealText ? `\n- Призыв гостей к выездному сектору: «${sa.awayAppealText}».` : ""}${isOpeningOrPre && mode !== "light" && sa.showHighlights ? `\n- ОБЯЗАТЕЛЬНО В ПРЕМАТЧЕ (РАЗДЕЛ 0): опиши предматчевое шоу (${sa.showHighlights}), перекличку трибун и настрой гостевого сектора (${Number(sa.awayFans || 0).toLocaleString("ru-RU")} гостей) перед самым выходом команд!` : ""}
+
 `;
   }
   u += `5. \u0413\u041B\u0410\u0412\u041D\u042B\u0415 \u0422\u0420\u0415\u041D\u0415\u0420\u042B \u0418 \u0428\u0422\u0410\u0411:
@@ -19574,7 +19596,9 @@ function computeLightMatchProfile(ctx: any) {
   const attEdgeH = (mH.att - mA.def) * 0.035;
   const attEdgeA = (mA.att - mH.def) * 0.035;
   const awayMitigation = ctx?.awayLogistics?.away?.isAwayTravel ? Number(ctx.awayLogistics.away.homeEdgeMitigation || 0) : 0;
-  const homeEdge = ctx?.neutralField ? 0 : Math.max(0.1, 0.24 - awayMitigation);
+  const crowdDelta = ctx?.stadiumActivity ? Number(ctx.stadiumActivity.crowdHomeEdgeDelta || 0) : 0;
+  const awayCrowdMitigation = ctx?.stadiumActivity ? Number(ctx.stadiumActivity.awayCrowdMitigation || 0) : 0;
+  const homeEdge = ctx?.neutralField ? 0 : clamp(0.24 + crowdDelta - awayMitigation - awayCrowdMitigation, 0.08, 0.31);
 
   // Tempo & openness roll combines natural variety with coaches' tactical intentions
   const uTempo = lightRand();
@@ -20766,8 +20790,9 @@ function startLive(id) {
   if (f.pos === 0) {
     const motStart = getMatchOfTheTourInfo(f);
     const motStartLine = motStart.isMatchOfTheTour ? `⭐ <b>МАТЧ ТУРА${motStart.reason ? ` · ${esc(motStart.reason)}` : ""}</b>\n` : "";
+    const showPreLine = m.ctx?.stadiumActivity?.showHighlights ? `\n🎭 <b>На арене:</b> ${esc(m.ctx.stadiumActivity.showHighlights)}` : "";
     tgComp(f?.comp || "rpl", `${motStartLine}🏟 <b>${esc(sideDisplayName(f, "home"))} — ${esc(sideDisplayName(f, "away"))}</b>
-${esc(compName(f))}, ${esc(roundLabel(f))}
+${esc(compName(f))}, ${esc(roundLabel(f))}${showPreLine}
 Трансляция началась${db.settings.siteUrl ? `: ${esc(db.settings.siteUrl)}/#/match/${id}` : ""}`, { ruleKey: "liveMatchEvents", kind: "match_start" });
     if (tgSendMatchInterviews(f, m, "preMatch")) {
       save();
@@ -20969,6 +20994,7 @@ async function finish(id) {
   updateRefereeStats(f, m.events, m);
   processMatchFinesAndFairPlay(getFinesCtx(), f, m);
   settleMatchBonuses(getBonusesCtx(), f, m);
+  const settledStadium = settleMatchdayStadium(getStadiumActCtx(), f, m);
   updateMoraleAfterMatch(getMoraleCtx(), f, m);
   if (f.comp === "cup") advanceCup();
   const isFriendlyMatch = f.comp === FRIENDLY_COMP;
@@ -21114,8 +21140,12 @@ async function finish(id) {
   }
   const motEnd = getMatchOfTheTourInfo(f);
   const motEndLine = motEnd.isMatchOfTheTour ? `⭐ <b>МАТЧ ТУРА${motEnd.reason ? ` · ${esc(motEnd.reason)}` : ""}</b>\n` : "";
+  const attRec = f.attendance || settledStadium;
+  const attLine = attRec && (attRec.total || attRec.totalAttendance)
+    ? `\n👥 <b>Посещаемость:</b> ${Number(attRec.total ?? attRec.totalAttendance).toLocaleString("ru-RU")} / ${Number(attRec.capacity || 0).toLocaleString("ru-RU")} зрит. (${attRec.pct ?? attRec.fillPct ?? 0}%) · 🚌 <b>Гостевых болельщиков:</b> ${Number(attRec.awayFans || 0).toLocaleString("ru-RU")}${attRec.showHighlights ? `\n🎭 <b>Шоу на стадионе:</b> ${esc(attRec.showHighlights)}` : ""}`
+    : "";
   tgComp(f?.comp || "rpl", `${motEndLine}🏁 <b>Итог: ${esc(HName)} ${f.hg}:${f.ag} ${esc(AName)}</b>${f.pen ? ` (пен. ${f.pen.hg}:${f.pen.ag})` : ""}
-Владение ${st.poss[0]}–${st.poss[1]}, удары ${st.teams.home.sh}–${st.teams.away.sh}, xG ${st.teams.home.xg}–${st.teams.away.xg}${lightHighlights}${db.settings.siteUrl ? `
+Владение ${st.poss[0]}–${st.poss[1]}, удары ${st.teams.home.sh}–${st.teams.away.sh}, xG ${st.teams.home.xg}–${st.teams.away.xg}${attLine}${lightHighlights}${db.settings.siteUrl ? `
 ${esc(db.settings.siteUrl)}/#/match/${id}` : ""}`, { ruleKey: "liveMatchEvents", kind: "match_final" });
   if (tgSendMatchInterviews(f, m, "postMatch")) {
     save();
@@ -25178,6 +25208,7 @@ var pubFx = (f, compact = false) => {
     stadium,
     stadiumId: resolvedStId,
     stadiumCapacity: resolvedStRec?.capacity || null,
+    attendance: f.attendance || null,
     city,
     neutralField,
     weather: f.weather || null,
@@ -25911,6 +25942,10 @@ app.get("/api/match/:id", async (req, res) => {
         })
       };
     }
+  }
+  out.attendance = f.attendance || m?.attendance || null;
+  if (!isIntraSquad(f)) {
+    out.stadiumPlan = buildStadiumMatchImpact(getStadiumActCtx(), f);
   }
   res.json(out);
 });
@@ -28919,6 +28954,8 @@ app.get("/api/club", needClub, (req, res) => {
     awayLogistics: getClubAwayFixturesSummary(getLogisticsCtx(), req.tid),
     finesSummary: getClubFinesSummary(getFinesCtx(), req.tid),
     matchBonuses: getClubMatchBonusesSummary(getBonusesCtx(), req.tid),
+    stadiumMatchday: getClubMatchdayHub(getStadiumActCtx(), req.tid),
+    fanRating: getClubFanRatingSummary(getStadiumActCtx(), req.tid),
     bank: buildClubBankSummary(getClubBankCtx(), req.tid),
     playerTalkCooldown,
     transferWindowId: registrationWindow.windowId
@@ -38595,6 +38632,33 @@ function getClubBankCtx(): ClubBankContext {
   };
 }
 registerClubBankRoutes(app, getClubBankCtx());
+function getStadiumActCtx(): StadiumActivitiesServerContext {
+  return {
+    getDb: () => db,
+    save,
+    S,
+    team,
+    tn,
+    teamLogo,
+    fx,
+    pubFx,
+    isIntraSquad,
+    isFinalMatch,
+    realAt,
+    needClub,
+    admin,
+    fail,
+    uid,
+    compName: (id: string) => db.comps?.find((c: any) => c.id === id)?.name || id,
+    isClubOwned,
+    findStadiumForTeam,
+    findStadiumById,
+    resolveFixtureStadiumId,
+    getMatchOfTheTourInfo,
+    table,
+  };
+}
+registerStadiumActivitiesRoutes(app, getStadiumActCtx());
 function getChannelsCtx(): ChannelsServerContext {
   return {
     getDb: () => db,

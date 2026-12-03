@@ -424,16 +424,22 @@ async function openStadiumModal(idOrTeamOrName: string, fallbackTeam?: any) {
           <h3 style="margin:0 0 6px">🏁 Последние сыгранные матчи (${recent.length})</h3>
           <div class="wrap">
             <table style="font-size:12.5px">
-              <thead><tr><th class="l">Дата</th><th class="l">Турнир</th><th class="l">Матч</th><th>Счёт</th></tr></thead>
+              <thead><tr><th class="l">Дата</th><th class="l">Турнир</th><th class="l">Матч</th><th>Счёт</th><th>Зрители</th></tr></thead>
               <tbody>
-                ${recent.map((f: any) => `
+                ${recent.map((f: any) => {
+                  const att = f.attendance;
+                  const attStr = att && Number(att.total || 0) > 0
+                    ? `<b>${fmtNum(att.total)}</b>${att.fillPct ? ` <span class="muted">(${att.fillPct}%)</span>` : ""}${Number(att.awayFans || 0) > 0 ? `<div class="muted" style="font-size:11px">гост.: ${fmtNum(att.awayFans)}</div>` : ""}`
+                    : `<span class="muted">—</span>`;
+                  return `
                   <tr>
                     <td class="l">${esc(formatFxDateShort(f))}</td>
                     <td class="l"><span class="tag sm">${esc(app.compName ? app.compName(f.comp) : f.comp)}</span></td>
                     <td class="l"><a href="#/match/${esc(f.id)}" data-stad-nav>${esc(f.homeName)} — ${esc(f.awayName)}</a></td>
                     <td><b><a href="#/match/${esc(f.id)}" data-stad-nav>${f.hg ?? 0}:${f.ag ?? 0}</a></b></td>
-                  </tr>
-                `).join("")}
+                    <td style="white-space:nowrap">${attStr}</td>
+                  </tr>`;
+                }).join("")}
               </tbody>
             </table>
           </div>
@@ -687,6 +693,42 @@ async function renderStadiumsPage(appEl: HTMLElement, stadiumIdParam?: string) {
     return;
   }
   const { api, S } = app;
+
+  if (stadiumIdParam === "peoples") {
+    appEl.innerHTML = `
+      <div class="stad-wrap">
+        <div class="tabs" style="margin-bottom:0">
+          <button type="button" id="stad_sub_arenas">🏟️ Реестр стадионов</button>
+          <button type="button" class="on" id="stad_sub_peoples">🔥 Народный рейтинг клубов</button>
+        </div>
+        <div id="stad_peoples_host"><div class="panel"><div class="empty">Загрузка Народного рейтинга…</div></div></div>
+      </div>
+    `;
+    appEl.querySelector("#stad_sub_arenas")?.addEventListener("click", () => {
+      location.hash = "#/stadiums";
+    });
+    appEl.querySelector("#stad_sub_peoples")?.addEventListener("click", () => {
+      renderStadiumsPage(appEl, "peoples");
+    });
+    const host = appEl.querySelector("#stad_peoples_host") as HTMLElement | null;
+    if (host) {
+      const waitMod = async () => {
+        for (let i = 0; i < 60; i++) {
+          if (window.__RPL_STADIUM_ACT__) return window.__RPL_STADIUM_ACT__;
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        return null;
+      };
+      const sa = await waitMod();
+      if (sa && host.isConnected) {
+        await sa.renderPeoplesRatingPanel(host);
+      } else if (host.isConnected) {
+        host.innerHTML = `<div class="panel warn">Не удалось загрузить модуль Народного рейтинга.</div>`;
+      }
+    }
+    return;
+  }
+
   appEl.innerHTML = `<div class="panel"><div class="empty">Загрузка базы стадионов…</div></div>`;
 
   let data: any;
@@ -817,6 +859,10 @@ async function renderStadiumsPage(appEl: HTMLElement, stadiumIdParam?: string) {
 
   appEl.innerHTML = `
     <div class="stad-wrap">
+      <div class="tabs" style="margin-bottom:0">
+        <button type="button" class="on" id="stad_sub_arenas">🏟️ Реестр стадионов</button>
+        <button type="button" id="stad_sub_peoples">🔥 Народный рейтинг клубов</button>
+      </div>
       <div class="stad-hero">
         <div>
           <div class="stad-eyebrow">Инфраструктура и арены клубов</div>
@@ -914,7 +960,11 @@ async function renderStadiumsPage(appEl: HTMLElement, stadiumIdParam?: string) {
     openAdminStadiumEditorModal(null, S?.st?.teams || [], () => renderStadiumsPage(appEl));
   });
 
-  if (stadiumIdParam) {
+  appEl.querySelector("#stad_sub_peoples")?.addEventListener("click", () => {
+    location.hash = "#/stadiums/peoples";
+  });
+
+  if (stadiumIdParam && stadiumIdParam !== "peoples") {
     openStadiumModal(decodeURIComponent(stadiumIdParam));
   }
 }
