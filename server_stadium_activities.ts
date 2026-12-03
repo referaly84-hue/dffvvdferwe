@@ -23,8 +23,6 @@ export interface ShowActivityCatalogItem {
   icon: string;
   description: string;
   baseCostRub: number;
-  hypeBoost: number;
-  ratingBoost: number;
   crowdMood: string;
 }
 
@@ -35,9 +33,6 @@ export interface FanOutreachCatalogItem {
   icon: string;
   description: string;
   baseCostRub: number;
-  homeBoostPct: number;
-  awayBoostPct: number;
-  ratingBoost: number;
 }
 
 export const SHOW_ACTIVITY_CATALOG: ShowActivityCatalogItem[] = [
@@ -47,9 +42,7 @@ export const SHOW_ACTIVITY_CATALOG: ShowActivityCatalogItem[] = [
     shortTitle: "Выступление звезды",
     icon: "🎤",
     description: "Концерт известного артиста или группы на арене перед стартовым свистком: сцена у поля, живой звук и разогрев трибун.",
-    baseCostRub: 1_500_000,
-    hypeBoost: 0.16,
-    ratingBoost: 4.5,
+    baseCostRub: 2_200_000,
     crowdMood: "праздничный предматчевый концерт хедлайнера",
   },
   {
@@ -58,9 +51,7 @@ export const SHOW_ACTIVITY_CATALOG: ShowActivityCatalogItem[] = [
     shortTitle: "Плакаты и баннеры",
     icon: "🚩",
     description: "Оформление трибун растяжками, клубными плакатами и большим перформансом на выход команд.",
-    baseCostRub: 320_000,
-    hypeBoost: 0.08,
-    ratingBoost: 2.5,
+    baseCostRub: 220_000,
     crowdMood: "красочные плакаты и баннеры на фанатских секторах",
   },
   {
@@ -69,9 +60,7 @@ export const SHOW_ACTIVITY_CATALOG: ShowActivityCatalogItem[] = [
     shortTitle: "Свет и огни",
     icon: "🎆",
     description: "Гаснут прожекторы, горят огни и лазеры, огненные фонтаны у кромки поля перед выходом команд.",
-    baseCostRub: 580_000,
-    hypeBoost: 0.11,
-    ratingBoost: 3.2,
+    baseCostRub: 650_000,
     crowdMood: "яркие огни, лазеры и световое шоу перед стартовым свистком",
   },
   {
@@ -80,9 +69,7 @@ export const SHOW_ACTIVITY_CATALOG: ShowActivityCatalogItem[] = [
     shortTitle: "Фан-зона",
     icon: "⚽",
     description: "Большая площадь перед стадионом с конкурсами, фотозоной и встречей с ветеранами клуба.",
-    baseCostRub: 240_000,
-    hypeBoost: 0.07,
-    ratingBoost: 2.4,
+    baseCostRub: 280_000,
     crowdMood: "многолюдная фан-зона и праздничный гул ещё за час до игры",
   },
   {
@@ -91,9 +78,7 @@ export const SHOW_ACTIVITY_CATALOG: ShowActivityCatalogItem[] = [
     shortTitle: "Шарфы и флажки",
     icon: "🧣",
     description: "Памятные шарфы и флажки в цветах клуба на сиденьях для создания сплошного визуального моря.",
-    baseCostRub: 390_000,
-    hypeBoost: 0.08,
-    ratingBoost: 2.8,
+    baseCostRub: 450_000,
     crowdMood: "сплошное море клубных шарфов и флажков на всех ярусах",
   },
 ];
@@ -106,9 +91,6 @@ export const FAN_OUTREACH_CATALOG: FanOutreachCatalogItem[] = [
     icon: "📣",
     description: "Публичное видеообращение игроков и штаба с приглашением поддержать команду живьём.",
     baseCostRub: 0,
-    homeBoostPct: 0.06,
-    awayBoostPct: 0.08,
-    ratingBoost: 2.0,
   },
   {
     id: "bring_friend",
@@ -116,10 +98,7 @@ export const FAN_OUTREACH_CATALOG: FanOutreachCatalogItem[] = [
     shortTitle: "Приведи друга",
     icon: "👨‍👩‍👧",
     description: "Семейные и студенческие промо-приглашения для увеличения живой аудитории на трибунах.",
-    baseCostRub: 90_000,
-    homeBoostPct: 0.09,
-    awayBoostPct: 0.04,
-    ratingBoost: 2.6,
+    baseCostRub: 60_000,
   },
   {
     id: "open_training",
@@ -127,10 +106,7 @@ export const FAN_OUTREACH_CATALOG: FanOutreachCatalogItem[] = [
     shortTitle: "Открытая тренировка",
     icon: "🤝",
     description: "Прямой контакт футболистов с жителями города, селфи-зона и билеты прямо из рук игроков.",
-    baseCostRub: 130_000,
-    homeBoostPct: 0.07,
-    awayBoostPct: 0.05,
-    ratingBoost: 3.4,
+    baseCostRub: 50_000,
   },
   {
     id: "fan_buses",
@@ -138,10 +114,7 @@ export const FAN_OUTREACH_CATALOG: FanOutreachCatalogItem[] = [
     shortTitle: "Фан-автобусы",
     icon: "🚌",
     description: "Трансфер из районов города для домашних игр или организованные автобусы на гостевой выезд.",
-    baseCostRub: 220_000,
-    homeBoostPct: 0.08,
-    awayBoostPct: 0.22,
-    ratingBoost: 3.6,
+    baseCostRub: 240_000,
   },
 ];
 
@@ -181,13 +154,27 @@ export interface StadiumMatchPlanRecord {
   // League mandatory Match of the Tour enforcement flag
   autoActivatedMotShow?: boolean;
   rewardedKeys?: string[];
+  aiEval?: StadiumAiEvalRecord | null;
   settled?: boolean;
   settledAt?: string | null;
   settlement?: SettledAttendanceSummary | null;
 }
 
+export interface StadiumAiEvalRecord {
+  totalAttendance: number;
+  awayFans: number;
+  homeFans: number;
+  atmosphereSummary: string;
+  homeCrowdNote?: string;
+  awayCrowdNote?: string;
+  homeFanDelta?: number | null;
+  awayFanDelta?: number | null;
+  source: "ai" | "fallback";
+  evaluatedAt: string;
+}
+
 export interface QuotaRuleResolution {
-  ruleCode: "rpl_7_or_10_guarantee" | "mandatory_10" | "neutral_50" | "standard_10";
+  ruleCode: "rpl_fixed_7" | "mandatory_10" | "neutral_50" | "standard_10";
   ruleLabel: string;
   ruleExplanation: string;
   compCategory: "rpl" | "fnl" | "cup" | "other";
@@ -344,10 +331,10 @@ export function getCompScaleFactor(comp?: string, homeComp?: string): number {
 
 export function getDefaultTicketPriceRub(comp?: string, homeComp?: string): number {
   const c = String(comp || homeComp || "rpl").toLowerCase();
-  if (c === "supercup") return 1600;
-  if (c === "rpl") return 1100;
+  if (c === "supercup") return 2000;
+  if (c === "rpl") return 1400;
   if (c === "cup") return 800;
-  if (c === "fnl") return 450;
+  if (c === "fnl") return 500;
   if (c === "2la_gold" || c === "2la_silver") return 300;
   if (c === "media" || c === "media_div2") return 500;
   return 250;
@@ -377,11 +364,10 @@ export function getFixtureEditLockInfo(ctx: StadiumActivitiesServerContext, f: a
 export function resolveFixtureQuotaRule(
   ctx: StadiumActivitiesServerContext,
   f: any,
-  plan?: Partial<StadiumMatchPlanRecord> | null
+  _plan?: Partial<StadiumMatchPlanRecord> | null
 ): QuotaRuleResolution {
   const isNeutral = !!(f?.neutralField || ctx.isFinalMatch(f));
   const comp = String(f?.comp || "rpl").toLowerCase();
-  const awayPaymentGuarantee = !!plan?.awayPaymentGuarantee;
 
   if (isNeutral) {
     return {
@@ -391,67 +377,59 @@ export function resolveFixtureQuotaRule(
       compCategory: comp === "cup" ? "cup" : comp === "fnl" ? "fnl" : comp === "rpl" ? "rpl" : "other",
       homeQuotaOptions: [10],
       homeRequestedAwayQuotaPct: 50,
-      awayPaymentGuarantee,
+      awayPaymentGuarantee: false,
       effectiveAwayQuotaPct: 50,
       effectiveHomeQuotaPct: 50,
       awayQuotaLockedReason: "Финал / нейтральный стадион",
     };
   }
 
+  if (comp === "rpl") {
+    return {
+      ruleCode: "rpl_fixed_7",
+      ruleLabel: "РПЛ: фиксированная квота для гостей — 7%",
+      ruleExplanation: "В Российской Премьер-Лиге квота гостевых болельщиков всегда составляет 7% от вместимости стадиона (93% — домашние трибуны).",
+      compCategory: "rpl",
+      homeQuotaOptions: [7],
+      homeRequestedAwayQuotaPct: 7,
+      awayPaymentGuarantee: false,
+      effectiveAwayQuotaPct: 7,
+      effectiveHomeQuotaPct: 93,
+      awayQuotaLockedReason: "Регламент РПЛ (7%)",
+    };
+  }
+
   if (comp === "fnl" || comp === "cup") {
     const label =
       comp === "fnl"
-        ? "ФНЛ: обязательная квота для гостей — 10%"
-        : "Кубок России: обязательная квота для гостей — 10%";
+        ? "ФНЛ: фиксированная квота для гостей — 10%"
+        : "Кубок России: фиксированная квота для гостей — 10%";
     return {
       ruleCode: "mandatory_10",
       ruleLabel: label,
       ruleExplanation:
-        "В первенстве ФНЛ и Кубке России регламент фиксирует квоту для болельщиков гостевой команды ровно в 10% вместимости арены.",
+        "В первенстве ФНЛ и Кубке России гостевая квота всегда составляет 10% вместимости арены (90% — домашние трибуны).",
       compCategory: comp as "fnl" | "cup",
       homeQuotaOptions: [10],
       homeRequestedAwayQuotaPct: 10,
-      awayPaymentGuarantee,
+      awayPaymentGuarantee: false,
       effectiveAwayQuotaPct: 10,
       effectiveHomeQuotaPct: 90,
       awayQuotaLockedReason: comp === "fnl" ? "Регламент ФНЛ (10%)" : "Регламент Кубка России (10%)",
     };
   }
 
-  if (comp === "rpl") {
-    const reqPct: 7 | 10 = Number(plan?.homeQuotaChoicePct) === 10 ? 10 : 7;
-    const effAway = awayPaymentGuarantee ? 10 : reqPct;
-    const effHome = 100 - effAway;
-    return {
-      ruleCode: "rpl_7_or_10_guarantee",
-      ruleLabel:
-        awayPaymentGuarantee && reqPct === 7
-          ? "РПЛ: квота увеличена до 10% по гарантиям оплаты гостей"
-          : `РПЛ: гостевая квота ${effAway}% (по решению клубов с 2019 г. — 7%, или 10% при гарантии оплаты)`,
-      ruleExplanation:
-        "В 2019 году клубы РПЛ проголосовали за сокращение гостевой квоты с 10% до 7%. При этом максимальная квота в 10% сохраняется, если клуб-гость предоставит гарантии оплаты запрошенного блока билетов.",
-      compCategory: "rpl",
-      homeQuotaOptions: [7, 10],
-      homeRequestedAwayQuotaPct: reqPct,
-      awayPaymentGuarantee,
-      effectiveAwayQuotaPct: effAway,
-      effectiveHomeQuotaPct: effHome,
-      awayQuotaLockedReason: awayPaymentGuarantee ? "Активирована гарантия оплаты гостей (10%)" : null,
-    };
-  }
-
-  const reqPct: 7 | 10 = Number(plan?.homeQuotaChoicePct) === 7 ? 7 : 10;
   return {
     ruleCode: "standard_10",
-    ruleLabel: `Квота гостей ${reqPct}%`,
-    ruleExplanation: "Стандартное распределение домашней и гостевой трибуны (10% или 7% по решению хозяев).",
+    ruleLabel: "Гостевая квота — 10%",
+    ruleExplanation: "Стандартное распределение трибун: 10% мест выделяется гостевым болельщикам и 90% — домашним.",
     compCategory: "other",
-    homeQuotaOptions: [7, 10],
-    homeRequestedAwayQuotaPct: reqPct,
-    awayPaymentGuarantee,
-    effectiveAwayQuotaPct: awayPaymentGuarantee ? 10 : reqPct,
-    effectiveHomeQuotaPct: awayPaymentGuarantee ? 90 : 100 - reqPct,
-    awayQuotaLockedReason: null,
+    homeQuotaOptions: [10],
+    homeRequestedAwayQuotaPct: 10,
+    awayPaymentGuarantee: false,
+    effectiveAwayQuotaPct: 10,
+    effectiveHomeQuotaPct: 90,
+    awayQuotaLockedReason: "Стандартная квота (10%)",
   };
 }
 
@@ -599,11 +577,15 @@ export function getOrBuildDefaultPlan(
     const rAway = seededRandFromStr(`ai_away:${f.id}:${f.away}`);
     if (rAway > 0.4 && plan.awayBuyoutPct === 0) {
       plan.awayBuyoutPct = 100;
-      plan.awayPaymentGuarantee = comp === "rpl" && plan.homeQuotaChoicePct === 7;
+      plan.awayPaymentGuarantee = false;
       plan.awayResalePriceRub = Math.round((plan.homeTicketPriceRub * 0.5) / 50) * 50;
       if (!plan.awayOutreach.includes("fan_buses")) plan.awayOutreach.push("fan_buses");
     }
   }
+
+  // Enforce fixed league quotas
+  plan.homeQuotaChoicePct = comp === "rpl" ? 7 : 10;
+  plan.awayPaymentGuarantee = false;
 
   // Mandatory "Матч тура" activities rule!
   // If Match of the Tour is about to run/settle and home club has < 2 activities, auto-launch the league Match-of-the-Tour package
@@ -626,8 +608,8 @@ export function getOrBuildDefaultPlan(
     }
   }
 
-  // Clamp resale price <= homeTicketPriceRub
-  plan.homeTicketPriceRub = clamp(Math.round(Number(plan.homeTicketPriceRub || defPrice)), 50, 15000);
+  // Clamp realistic average ticket price 100..5000 RUB and resale price <= homeTicketPriceRub
+  plan.homeTicketPriceRub = clamp(Math.round(Number(plan.homeTicketPriceRub || defPrice)), 100, 5000);
   if (plan.awayBuyoutPct > 0) {
     plan.awayResalePriceRub = clamp(Math.round(Number(plan.awayResalePriceRub ?? plan.homeTicketPriceRub)), 0, plan.homeTicketPriceRub);
   } else {
@@ -640,211 +622,58 @@ export function getOrBuildDefaultPlan(
   return plan;
 }
 
-export function previewMatchdayAttendance(
+export function computePreMatchPlanCosts(
   ctx: StadiumActivitiesServerContext,
   f: any,
   planInput?: StadiumMatchPlanRecord | null
-): MatchdayAttendanceForecast {
-  const db = ctx.getDb();
+) {
   const plan = planInput || getOrBuildDefaultPlan(ctx, f);
   const comp = String(f?.comp || "rpl").toLowerCase();
   const hTeam = ctx.team(f.home);
   const aTeam = ctx.team(f.away);
   const hComp = String(hTeam?.comp || comp).toLowerCase();
   const aComp = String(aTeam?.comp || comp).toLowerCase();
-
   const capacity = resolveFixtureCapacity(ctx, f);
   const quotaRule = resolveFixtureQuotaRule(ctx, f, plan);
   const motInfo = ctx.getMatchOfTheTourInfo(f);
   const isNeutral = !!(f?.neutralField || ctx.isFinalMatch(f));
-  const dv = db.derbies?.find(
-    (d: any) => (d.a === f.home && d.b === f.away) || (d.a === f.away && d.b === f.home)
-  );
-  const isDerby = !!(dv && !dv.principled);
-  const isRivalry = !!(dv && dv.principled);
 
   const awayQuotaSeats = isNeutral
     ? Math.floor(capacity * 0.5)
     : Math.max(40, Math.round(capacity * (quotaRule.effectiveAwayQuotaPct / 100)));
   const homeQuotaSeats = Math.max(100, capacity - awayQuotaSeats);
 
-  // League fair anchor price
   const fairAnchor = getDefaultTicketPriceRub(comp, hComp);
   const price = Math.max(50, Math.round(Number(plan.homeTicketPriceRub || fairAnchor)));
   const priceRatio = price / Math.max(100, fairAnchor);
 
   let priceFairnessLabel = "Рыночная цена";
-  let priceDemandMod = 0;
-  if (priceRatio <= 0.65) {
-    priceFairnessLabel = "Очень доступная цена";
-    priceDemandMod = 0.14;
-  } else if (priceRatio <= 0.9) {
-    priceFairnessLabel = "Дружелюбная цена";
-    priceDemandMod = 0.08;
-  } else if (priceRatio <= 1.2) {
-    priceFairnessLabel = "Стандартная цена";
-    priceDemandMod = 0;
-  } else if (priceRatio <= 1.65) {
-    priceFairnessLabel = "Повышенная цена";
-    priceDemandMod = -0.10;
-  } else {
-    priceFairnessLabel = "Завышенная цена";
-    priceDemandMod = -0.22;
-  }
+  if (priceRatio <= 0.65) priceFairnessLabel = "Очень доступная цена";
+  else if (priceRatio <= 0.9) priceFairnessLabel = "Дружелюбная цена";
+  else if (priceRatio <= 1.2) priceFairnessLabel = "Стандартная цена";
+  else if (priceRatio <= 1.65) priceFairnessLabel = "Повышенная цена";
+  else priceFairnessLabel = "Завышенная цена";
 
-  // Standings & fan rating influence
-  let standingsHPos = 8;
-  let standingsAPos = 8;
-  try {
-    const rowsH = comp === "rpl" || comp === "fnl" ? ctx.table(comp, f.date) : ctx.table(hComp, f.date);
-    const rH = rowsH.find((x: any) => x.id === f.home);
-    const rA = rowsH.find((x: any) => x.id === f.away);
-    if (rH?.pos) standingsHPos = rH.pos;
-    if (rA?.pos) standingsAPos = rA.pos;
-  } catch {}
-
-  const hFanRec = ensureClubFanRating(ctx, f.home);
-  const aFanRec = ensureClubFanRating(ctx, f.away);
-
-  let baseFill =
-    comp === "rpl"
-      ? 0.58
-      : comp === "supercup"
-        ? 0.84
-        : comp === "cup"
-          ? 0.55
-          : comp === "fnl"
-            ? 0.46
-            : comp === "media" || comp === "media_div2"
-              ? 0.60
-              : 0.40;
-
-  if (ctx.isFinalMatch(f)) baseFill += 0.25;
-  if (motInfo.isMatchOfTheTour) baseFill += 0.21;
-  if (isDerby) baseFill += 0.18;
-  else if (isRivalry) baseFill += 0.11;
-  if (standingsHPos <= 4) baseFill += 0.08;
-  if (standingsAPos <= 3) baseFill += 0.06;
-  baseFill += (Number(hFanRec.fanPoints || 50) - 50) * 0.003;
-
-  // Weather adjustment
-  const wCond = String(f?.weatherDetails?.condition || "").toLowerCase();
-  const wTemp = Number(f?.weatherDetails?.tempC);
-  const stRec = ctx.resolveFixtureStadiumId(f) ? ctx.findStadiumById(ctx.resolveFixtureStadiumId(f)!) : null;
-  const hasRoof = String(stRec?.roof || "").toLowerCase().includes("полн") || String(stRec?.roof || "").toLowerCase().includes("выдвиж");
-  if (!hasRoof) {
-    if (wCond === "snow" || wCond === "storm") baseFill -= 0.09;
-    else if (wCond === "rain") baseFill -= 0.05;
-    if (Number.isFinite(wTemp) && wTemp <= -8) baseFill -= 0.07;
-  }
-
-  // Show activities boost
-  let homeShowHype = 0;
   let homeShowCostRub = 0;
   for (const actId of plan.showActivities || []) {
     const item = SHOW_ACTIVITY_CATALOG.find((x) => x.id === actId);
-    if (!item) continue;
-    homeShowHype += item.hypeBoost;
-    homeShowCostRub += getActivityCostRub(item, comp, hComp);
+    if (item) homeShowCostRub += getActivityCostRub(item, comp, hComp);
   }
-
-  // Home outreach boost
-  let homeOutreachBoost = 0;
   let homeOutreachCostRub = 0;
   for (const oId of plan.homeOutreach || []) {
     const item = FAN_OUTREACH_CATALOG.find((x) => x.id === oId);
-    if (!item) continue;
-    homeOutreachBoost += item.homeBoostPct;
-    homeOutreachCostRub += getActivityCostRub(item, comp, hComp);
+    if (item) homeOutreachCostRub += getActivityCostRub(item, comp, hComp);
   }
-  if ((plan.homeAppealText || "").trim().length >= 6) homeOutreachBoost += 0.025;
-
-  const jitterHome = (seededRandFromStr(`fill:${f.id}:h`) - 0.5) * 0.06;
-  const homeFillRate = clamp(baseFill + priceDemandMod + homeShowHype + homeOutreachBoost + jitterHome, 0.16, 0.995);
-  const homeFans = clamp(Math.round(homeQuotaSeats * homeFillRate), Math.min(120, homeQuotaSeats), homeQuotaSeats);
-
-  // Away fan attendance calculation
-  const awayBuyoutPct = quotaRule.ruleCode === "rpl_7_or_10_guarantee" && plan.awayPaymentGuarantee
-    ? 100
-    : clamp(Math.round(Number(plan.awayBuyoutPct || 0)), 0, 100);
-  const awayBoughtSeats = Math.round(awayQuotaSeats * (awayBuyoutPct / 100));
-  const awayResale = awayBoughtSeats > 0 ? clamp(Math.round(Number(plan.awayResalePriceRub ?? price)), 0, price) : price;
-  const discountRatio = awayBoughtSeats > 0 && price > 0 ? clamp((price - awayResale) / price, 0, 1) : 0;
-
-  let awayBaseFill =
-    comp === "rpl"
-      ? 0.42
-      : comp === "supercup" || ctx.isFinalMatch(f)
-        ? 0.85
-        : comp === "cup"
-          ? 0.46
-          : comp === "fnl"
-            ? 0.34
-            : 0.28;
-
-  if (motInfo.isMatchOfTheTour) awayBaseFill += 0.22;
-  if (isDerby) awayBaseFill += 0.26;
-  else if (isRivalry) awayBaseFill += 0.16;
-  awayBaseFill += (Number(aFanRec.fanPoints || 50) - 50) * 0.003;
-
-  // Buyout & cheap resale impact on away turnout
-  const buyoutPull = (awayBuyoutPct / 100) * 0.22;
-  const subsidyPull = discountRatio * 0.36; // Making away tickets much cheaper fills the away sector!
-
-  let awayOutreachBoost = 0;
   let awayOutreachCostRub = 0;
   for (const oId of plan.awayOutreach || []) {
     const item = FAN_OUTREACH_CATALOG.find((x) => x.id === oId);
-    if (!item) continue;
-    awayOutreachBoost += item.awayBoostPct;
-    awayOutreachCostRub += getActivityCostRub(item, comp, aComp);
+    if (item) awayOutreachCostRub += getActivityCostRub(item, comp, aComp);
   }
-  if ((plan.awayAppealText || "").trim().length >= 6) awayOutreachBoost += 0.03;
 
-  const jitterAway = (seededRandFromStr(`fill:${f.id}:a`) - 0.5) * 0.06;
-  const directPricePenalty = awayBuyoutPct < 100 && priceRatio > 1.35 ? -0.10 : 0;
-  const awayFillRate = clamp(awayBaseFill + buyoutPull + subsidyPull + awayOutreachBoost + directPricePenalty + jitterAway, 0.08, 1.0);
-  const awayFans = clamp(Math.round(awayQuotaSeats * awayFillRate), Math.min(25, awayQuotaSeats), awayQuotaSeats);
-
-  // Box-office financial mechanics in RUB:
-  // Host gets full ticket price for all home fans + guaranteed/bought away seats + any direct non-bought away fans
-  const awayBoughtSoldSeats = Math.min(awayFans, awayBoughtSeats);
-  const awayDirectSoldSeats = Math.max(0, awayFans - awayBoughtSeats);
-  const homeGateRevenueRub =
-    homeFans * price +
-    awayBoughtSeats * price +
-    awayDirectSoldSeats * price;
-
-  const homeNetRub = homeGateRevenueRub - homeShowCostRub - homeOutreachCostRub;
+  const awayBuyoutPct = clamp(Math.round(Number(plan.awayBuyoutPct || 0)), 0, 100);
+  const awayBoughtSeats = Math.round(awayQuotaSeats * (awayBuyoutPct / 100));
+  const awayResale = awayBoughtSeats > 0 ? clamp(Math.round(Number(plan.awayResalePriceRub ?? price)), 0, price) : price;
   const awayBuyoutGrossRub = awayBoughtSeats * price;
-  const awayResaleRecoupRub = awayBoughtSoldSeats * awayResale;
-  const awayNetRub = awayResaleRecoupRub - awayBuyoutGrossRub - awayOutreachCostRub;
-
-  const totalAttendance = homeFans + awayFans;
-  const fillPct = capacity > 0 ? Math.min(100, Math.round((totalAttendance / capacity) * 100)) : 0;
-
-  // Crowd support scores (for match commentary + 10% external context simulation effect)
-  const homeSupportScore = clamp(
-    Math.round(homeFillRate * 65 + (plan.showActivities?.length || 0) * 7 + (plan.homeOutreach?.length || 0) * 4 + (motInfo.isMatchOfTheTour ? 8 : 0)),
-    15,
-    100
-  );
-  const awaySupportScore = clamp(
-    Math.round(awayFillRate * 62 + (quotaRule.effectiveAwayQuotaPct >= 10 ? 10 : 0) + discountRatio * 14 + (plan.awayOutreach?.length || 0) * 6),
-    10,
-    100
-  );
-
-  let atmosphereLabel = "Спокойная рабочая обстановка";
-  if (fillPct >= 90 || (homeSupportScore >= 82 && (plan.showActivities?.length || 0) >= 2)) {
-    atmosphereLabel = "Огненный аншлаг и мощнейшее предматчевое шоу!";
-  } else if (fillPct >= 72 || homeSupportScore >= 68) {
-    atmosphereLabel = "Громкая поддержка трибун и высокий градус";
-  } else if (fillPct >= 50) {
-    atmosphereLabel = "Хорошая футбольная атмосфера";
-  } else {
-    atmosphereLabel = "Сдержанная явка — слышны подсказки тренеров";
-  }
 
   const activeShowCount = (plan.showActivities || []).length;
   const motCompliant = !motInfo.isMatchOfTheTour || (activeShowCount >= 2 || (activeShowCount >= 1 && (plan.homeOutreach?.length || 0) >= 1));
@@ -854,44 +683,174 @@ export function previewMatchdayAttendance(
     capacity,
     homeQuotaSeats,
     awayQuotaSeats,
-    homeFans,
-    awayFans,
-    totalAttendance,
-    fillPct,
     homeTicketPriceRub: price,
+    fairAnchorRub: fairAnchor,
     awayResalePriceRub: awayResale,
     awayBuyoutPct,
     awayBoughtSeats,
-    awayBoughtSoldSeats,
-    awayDirectSoldSeats,
-    homeGateRevenueRub,
     homeShowCostRub,
     homeOutreachCostRub,
-    homeNetRub,
-    homeNetEur: rubToEur(homeNetRub),
     awayBuyoutGrossRub,
-    awayResaleRecoupRub,
     awayOutreachCostRub,
-    awayNetRub,
-    awayNetEur: rubToEur(awayNetRub),
     showCount: activeShowCount,
     outreachCountHome: (plan.homeOutreach || []).length,
     outreachCountAway: (plan.awayOutreach || []).length,
     isMatchOfTheTour: motInfo.isMatchOfTheTour,
     motCompliant,
     motMissingCount,
-    homeSupportScore,
-    awaySupportScore,
-    atmosphereLabel,
     priceFairnessLabel,
     quotaRule,
   };
 }
 
+export function previewMatchdayAttendance(
+  ctx: StadiumActivitiesServerContext,
+  f: any,
+  planInput?: StadiumMatchPlanRecord | null
+): MatchdayAttendanceForecast {
+  const plan = planInput || getOrBuildDefaultPlan(ctx, f);
+  const base = computePreMatchPlanCosts(ctx, f, plan);
+  const evalRec = plan.aiEval || null;
+
+  // Before simulation, return clean known parameters (no deterministic +% predictions).
+  // Once AI evaluates the match (or during offline fallback settlement), exact turnout flows in.
+  const homeFans = evalRec ? evalRec.homeFans : 0;
+  const awayFans = evalRec ? evalRec.awayFans : 0;
+  const totalAttendance = evalRec ? evalRec.totalAttendance : 0;
+  const fillPct = base.capacity > 0 ? Math.min(100, Math.round((totalAttendance / base.capacity) * 100)) : 0;
+
+  const awayBoughtSoldSeats = Math.min(awayFans, base.awayBoughtSeats);
+  const awayDirectSoldSeats = Math.max(0, awayFans - base.awayBoughtSeats);
+  const homeGateRevenueRub =
+    homeFans * base.homeTicketPriceRub +
+    base.awayBoughtSeats * base.homeTicketPriceRub +
+    awayDirectSoldSeats * base.homeTicketPriceRub;
+
+  const homeNetRub = homeGateRevenueRub - base.homeShowCostRub - base.homeOutreachCostRub;
+  const awayResaleRecoupRub = awayBoughtSoldSeats * base.awayResalePriceRub;
+  const awayNetRub = awayResaleRecoupRub - base.awayBuyoutGrossRub - base.awayOutreachCostRub;
+
+  return {
+    capacity: base.capacity,
+    homeQuotaSeats: base.homeQuotaSeats,
+    awayQuotaSeats: base.awayQuotaSeats,
+    homeFans,
+    awayFans,
+    totalAttendance,
+    fillPct,
+    homeTicketPriceRub: base.homeTicketPriceRub,
+    awayResalePriceRub: base.awayResalePriceRub,
+    awayBuyoutPct: base.awayBuyoutPct,
+    awayBoughtSeats: base.awayBoughtSeats,
+    awayBoughtSoldSeats,
+    awayDirectSoldSeats,
+    homeGateRevenueRub,
+    homeShowCostRub: base.homeShowCostRub,
+    homeOutreachCostRub: base.homeOutreachCostRub,
+    homeNetRub,
+    homeNetEur: rubToEur(homeNetRub),
+    awayBuyoutGrossRub: base.awayBuyoutGrossRub,
+    awayResaleRecoupRub,
+    awayOutreachCostRub: base.awayOutreachCostRub,
+    awayNetRub,
+    awayNetEur: rubToEur(awayNetRub),
+    showCount: base.showCount,
+    outreachCountHome: base.outreachCountHome,
+    outreachCountAway: base.outreachCountAway,
+    isMatchOfTheTour: base.isMatchOfTheTour,
+    motCompliant: base.motCompliant,
+    motMissingCount: base.motMissingCount,
+    homeSupportScore: 0,
+    awaySupportScore: 0,
+    atmosphereLabel: evalRec?.atmosphereSummary || "Посещаемость и атмосферу определит симуляция матча",
+    priceFairnessLabel: base.priceFairnessLabel,
+    quotaRule: base.quotaRule,
+  };
+}
+
+function buildOrganicOfflineAttendanceFallback(
+  ctx: StadiumActivitiesServerContext,
+  f: any,
+  plan: StadiumMatchPlanRecord
+): StadiumAiEvalRecord {
+  const base = computePreMatchPlanCosts(ctx, f, plan);
+  const db = ctx.getDb();
+  const comp = String(f?.comp || "rpl").toLowerCase();
+  const dv = db.derbies?.find(
+    (d: any) => (d.a === f.home && d.b === f.away) || (d.a === f.away && d.b === f.home)
+  );
+  const isDerby = !!(dv && !dv.principled);
+  const rH = seededRandFromStr(`fb_att_h:${f.id}:${Date.now()}`);
+  const rA = seededRandFromStr(`fb_att_a:${f.id}:${Date.now()}`);
+  const compBase = comp === "supercup" ? 0.8 : comp === "rpl" ? 0.56 : comp === "cup" ? 0.5 : comp === "fnl" ? 0.42 : 0.36;
+  const occasion = (base.isMatchOfTheTour ? 0.14 : 0) + (isDerby ? 0.14 : 0) + (ctx.isFinalMatch(f) ? 0.2 : 0);
+  const homeFans = clamp(Math.round(base.homeQuotaSeats * clamp(compBase + occasion + (rH - 0.5) * 0.22, 0.22, 0.96)), Math.min(80, base.homeQuotaSeats), base.homeQuotaSeats);
+  const awayFans = clamp(Math.round(base.awayQuotaSeats * clamp(compBase * 0.8 + occasion + (rA - 0.5) * 0.26, 0.12, 0.98)), Math.min(15, base.awayQuotaSeats), base.awayQuotaSeats);
+  const totalAttendance = homeFans + awayFans;
+  const fillPct = base.capacity > 0 ? Math.round((totalAttendance / base.capacity) * 100) : 0;
+  return {
+    totalAttendance,
+    awayFans,
+    homeFans,
+    atmosphereSummary: fillPct >= 80
+      ? "Живой полный стадион и плотная шумовая поддержка обеих сторон"
+      : fillPct >= 52
+        ? "Хорошая рабочая футбольная атмосфера на трибунах"
+        : "Спокойные трибуны, отчётливо слышны подсказки с бровки",
+    source: "fallback",
+    evaluatedAt: new Date().toISOString(),
+  };
+}
+
+export function saveFixtureStadiumAiEvalFromMatch(
+  ctx: StadiumActivitiesServerContext,
+  f: any,
+  rawEval: any
+): StadiumAiEvalRecord | null {
+  if (!f || ctx.isIntraSquad(f) || !rawEval || typeof rawEval !== "object") return null;
+  const db = ctx.getDb();
+  ensureStadiumActivitiesDb(db);
+  const plan = getOrBuildDefaultPlan(ctx, f, { persist: true, autoEnforceMot: true });
+  const base = computePreMatchPlanCosts(ctx, f, plan);
+
+  const rawTotal = Number(rawEval.totalAttendance ?? rawEval.total_attendance ?? rawEval.attendance);
+  const rawAway = Number(rawEval.awayFans ?? rawEval.away_fans ?? rawEval.awayAttendance);
+  if (!Number.isFinite(rawTotal) || rawTotal <= 0) return null;
+
+  const clampedTotal = clamp(Math.round(rawTotal), 0, base.capacity);
+  const awayFans = Number.isFinite(rawAway) && rawAway >= 0
+    ? clamp(Math.round(rawAway), 0, Math.min(base.awayQuotaSeats, clampedTotal))
+    : clamp(Math.round(Math.min(base.awayQuotaSeats, clampedTotal * 0.06)), 0, Math.min(base.awayQuotaSeats, clampedTotal));
+  const homeFans = clamp(clampedTotal - awayFans, 0, base.homeQuotaSeats);
+  const totalAttendance = homeFans + awayFans;
+
+  const cleanText = (v: any, maxLen = 240) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, maxLen);
+  const rawHDelta = Number(rawEval.homeFanDelta ?? rawEval.home_fan_delta);
+  const rawADelta = Number(rawEval.awayFanDelta ?? rawEval.away_fan_delta);
+
+  const rec: StadiumAiEvalRecord = {
+    totalAttendance,
+    awayFans,
+    homeFans,
+    atmosphereSummary: cleanText(rawEval.atmosphereSummary ?? rawEval.atmosphere_summary ?? rawEval.atmosphere, 260) || "Живая атмосфера матча на трибунах",
+    homeCrowdNote: cleanText(rawEval.homeCrowdNote ?? rawEval.home_crowd_note, 180) || undefined,
+    awayCrowdNote: cleanText(rawEval.awayCrowdNote ?? rawEval.away_crowd_note, 180) || undefined,
+    homeFanDelta: Number.isFinite(rawHDelta) ? +clamp(rawHDelta, -3.5, 4.5).toFixed(1) : null,
+    awayFanDelta: Number.isFinite(rawADelta) ? +clamp(rawADelta, -2.5, 4.0).toFixed(1) : null,
+    source: "ai",
+    evaluatedAt: new Date().toISOString(),
+  };
+
+  plan.aiEval = rec;
+  db.stadiumMatchPlans[f.id] = plan;
+  return rec;
+}
+
 export function buildStadiumMatchImpact(ctx: StadiumActivitiesServerContext, f: any) {
   if (!f || ctx.isIntraSquad(f)) return null;
   const plan = getOrBuildDefaultPlan(ctx, f, { persist: true, autoEnforceMot: true });
-  const forecast = previewMatchdayAttendance(ctx, f, plan);
+  const base = computePreMatchPlanCosts(ctx, f, plan);
+  const db = ctx.getDb();
   const showItems = (plan.showActivities || [])
     .map((id) => SHOW_ACTIVITY_CATALOG.find((x) => x.id === id))
     .filter(Boolean) as ShowActivityCatalogItem[];
@@ -911,43 +870,57 @@ export function buildStadiumMatchImpact(ctx: StadiumActivitiesServerContext, f: 
     }
   }
 
-  // External crowd impact stays strictly inside the 10% external conditions slice (around +-0.04..+0.07)
-  const crowdHomeEdgeDelta = ctx.isFinalMatch(f) || f.neutralField
-    ? 0
-    : +clamp(((forecast.homeSupportScore - 55) / 45) * 0.06, -0.03, 0.07).toFixed(3);
-  const awayCrowdMitigation = ctx.isFinalMatch(f) || f.neutralField
-    ? 0
-    : +clamp(((forecast.awaySupportScore - 40) / 60) * 0.045, 0, 0.05).toFixed(3);
+  const homeOutreachItems = (plan.homeOutreach || [])
+    .map((id) => FAN_OUTREACH_CATALOG.find((x) => x.id === id))
+    .filter(Boolean) as FanOutreachCatalogItem[];
+  const awayOutreachItems = (plan.awayOutreach || [])
+    .map((id) => FAN_OUTREACH_CATALOG.find((x) => x.id === id))
+    .filter(Boolean) as FanOutreachCatalogItem[];
 
   const stId = ctx.resolveFixtureStadiumId(f);
   const stRec = stId ? ctx.findStadiumById(stId) : null;
   const arenaName = stRec?.name || f.stadium || ctx.team(f.home)?.stadium || "Стадион";
+  const roofLabel = String(stRec?.roof || "").trim();
+  const dv = db.derbies?.find(
+    (d: any) => (d.a === f.home && d.b === f.away) || (d.a === f.away && d.b === f.home)
+  );
+  const aiEval = plan.aiEval || null;
 
   return {
     arenaName,
-    capacity: forecast.capacity,
-    totalAttendance: forecast.totalAttendance,
-    fillPct: forecast.fillPct,
-    homeFans: forecast.homeFans,
-    awayFans: forecast.awayFans,
-    homeSupportScore: forecast.homeSupportScore,
-    awaySupportScore: forecast.awaySupportScore,
-    crowdHomeEdgeDelta,
-    awayCrowdMitigation,
-    atmosphereLabel: forecast.atmosphereLabel,
-    homeTicketPriceRub: forecast.homeTicketPriceRub,
-    awayResalePriceRub: forecast.awayResalePriceRub,
-    awayBuyoutPct: forecast.awayBuyoutPct,
-    effectiveAwayQuotaPct: forecast.quotaRule.effectiveAwayQuotaPct,
-    quotaLabel: forecast.quotaRule.ruleLabel,
+    roofLabel,
+    capacity: base.capacity,
+    homeQuotaSeats: base.homeQuotaSeats,
+    awayQuotaSeats: base.awayQuotaSeats,
+    effectiveHomeQuotaPct: base.quotaRule.effectiveHomeQuotaPct,
+    effectiveAwayQuotaPct: base.quotaRule.effectiveAwayQuotaPct,
+    quotaLabel: base.quotaRule.ruleLabel,
+    homeTicketPriceRub: base.homeTicketPriceRub,
+    fairAnchorRub: base.fairAnchorRub,
+    priceFairnessLabel: base.priceFairnessLabel,
+    awayBuyoutPct: base.awayBuyoutPct,
+    awayBoughtSeats: base.awayBoughtSeats,
+    awayResalePriceRub: base.awayResalePriceRub,
     showHighlights: showParts.join("; "),
     showItems: showItems.map((x) => ({ id: x.id, title: x.shortTitle, icon: x.icon })),
     starArtistName: (plan.starArtistName || "").trim(),
     bannerText: (plan.bannerText || "").trim(),
+    homeOutreachLabels: homeOutreachItems.map((x) => x.shortTitle),
+    awayOutreachLabels: awayOutreachItems.map((x) => x.shortTitle),
     homeAppealText: (plan.homeAppealText || "").trim(),
     awayAppealText: (plan.awayAppealText || "").trim(),
-    isMatchOfTheTour: forecast.isMatchOfTheTour,
+    isMatchOfTheTour: base.isMatchOfTheTour,
+    motCompliant: base.motCompliant,
+    isDerby: !!(dv && !dv.principled),
+    isRivalry: !!(dv && dv.principled),
     autoActivatedMotShow: !!plan.autoActivatedMotShow,
+    // Present only after Part 1 / match AI evaluation has run:
+    aiEval,
+    totalAttendance: aiEval?.totalAttendance ?? null,
+    homeFans: aiEval?.homeFans ?? null,
+    awayFans: aiEval?.awayFans ?? null,
+    fillPct: aiEval && base.capacity > 0 ? Math.min(100, Math.round((aiEval.totalAttendance / base.capacity) * 100)) : null,
+    atmosphereLabel: aiEval?.atmosphereSummary ?? null,
   };
 }
 
@@ -966,7 +939,30 @@ export function settleMatchdayStadium(
   }
 
   const plan = getOrBuildDefaultPlan(ctx, f, { persist: true, autoEnforceMot: true });
-  const forecast = previewMatchdayAttendance(ctx, f, plan);
+  const base = computePreMatchPlanCosts(ctx, f, plan);
+
+  // Pull AI evaluation from match ctx or saved plan; fall back organically only when offline
+  if (!plan.aiEval && m?.ctx?.stadiumAiEval) {
+    saveFixtureStadiumAiEvalFromMatch(ctx, f, m.ctx.stadiumAiEval);
+  }
+  const evalRec: StadiumAiEvalRecord = plan.aiEval || buildOrganicOfflineAttendanceFallback(ctx, f, plan);
+  plan.aiEval = evalRec;
+
+  const homeFans = clamp(evalRec.homeFans, 0, base.homeQuotaSeats);
+  const awayFans = clamp(evalRec.awayFans, 0, base.awayQuotaSeats);
+  const totalAttendance = homeFans + awayFans;
+  const fillPct = base.capacity > 0 ? Math.min(100, Math.round((totalAttendance / base.capacity) * 100)) : 0;
+
+  const awayBoughtSoldSeats = Math.min(awayFans, base.awayBoughtSeats);
+  const awayDirectSoldSeats = Math.max(0, awayFans - base.awayBoughtSeats);
+  const homeGateRevenueRub =
+    homeFans * base.homeTicketPriceRub +
+    base.awayBoughtSeats * base.homeTicketPriceRub +
+    awayDirectSoldSeats * base.homeTicketPriceRub;
+  const homeNetRub = homeGateRevenueRub - base.homeShowCostRub - base.homeOutreachCostRub;
+  const awayResaleRecoupRub = awayBoughtSoldSeats * base.awayResalePriceRub;
+  const awayNetRub = awayResaleRecoupRub - base.awayBuyoutGrossRub - base.awayOutreachCostRub;
+
   const showItems = (plan.showActivities || [])
     .map((id) => SHOW_ACTIVITY_CATALOG.find((x) => x.id === id))
     .filter(Boolean) as ShowActivityCatalogItem[];
@@ -989,14 +985,47 @@ export function settleMatchdayStadium(
   let recordBroken = false;
   const stId = ctx.resolveFixtureStadiumId(f);
   const stRec = stId ? ctx.findStadiumById(stId) : null;
-  if (stRec && forecast.totalAttendance > Number(stRec.recordAttendance || 0)) {
-    stRec.recordAttendance = forecast.totalAttendance;
+  if (stRec && totalAttendance > Number(stRec.recordAttendance || 0)) {
+    stRec.recordAttendance = totalAttendance;
     recordBroken = true;
   }
 
   const settledAt = new Date().toISOString();
   const settlement: SettledAttendanceSummary = {
-    ...forecast,
+    capacity: base.capacity,
+    homeQuotaSeats: base.homeQuotaSeats,
+    awayQuotaSeats: base.awayQuotaSeats,
+    homeFans,
+    awayFans,
+    totalAttendance,
+    fillPct,
+    homeTicketPriceRub: base.homeTicketPriceRub,
+    awayResalePriceRub: base.awayResalePriceRub,
+    awayBuyoutPct: base.awayBuyoutPct,
+    awayBoughtSeats: base.awayBoughtSeats,
+    awayBoughtSoldSeats,
+    awayDirectSoldSeats,
+    homeGateRevenueRub,
+    homeShowCostRub: base.homeShowCostRub,
+    homeOutreachCostRub: base.homeOutreachCostRub,
+    homeNetRub,
+    homeNetEur: rubToEur(homeNetRub),
+    awayBuyoutGrossRub: base.awayBuyoutGrossRub,
+    awayResaleRecoupRub,
+    awayOutreachCostRub: base.awayOutreachCostRub,
+    awayNetRub,
+    awayNetEur: rubToEur(awayNetRub),
+    showCount: base.showCount,
+    outreachCountHome: base.outreachCountHome,
+    outreachCountAway: base.outreachCountAway,
+    isMatchOfTheTour: base.isMatchOfTheTour,
+    motCompliant: base.motCompliant,
+    motMissingCount: base.motMissingCount,
+    homeSupportScore: 0,
+    awaySupportScore: 0,
+    atmosphereLabel: evalRec.atmosphereSummary,
+    priceFairnessLabel: base.priceFairnessLabel,
+    quotaRule: base.quotaRule,
     showHighlights,
     showItems: showItems.map((x) => ({ id: x.id, title: x.shortTitle, icon: x.icon })),
     homeAppealText: (plan.homeAppealText || "").trim(),
@@ -1025,6 +1054,9 @@ export function settleMatchdayStadium(
     showHighlights: settlement.showHighlights,
     showItems: settlement.showItems,
     atmosphereLabel: settlement.atmosphereLabel,
+    homeCrowdNote: evalRec.homeCrowdNote || "",
+    awayCrowdNote: evalRec.awayCrowdNote || "",
+    evalSource: evalRec.source,
     isMatchOfTheTour: settlement.isMatchOfTheTour,
     recordBroken,
   };
@@ -1080,7 +1112,7 @@ export function settleMatchdayStadium(
     });
   }
 
-  // Update "Народный рейтинг" for both clubs
+  // Update "Народный рейтинг" using AI's fan-reception verdict (or organic match-outcome delta if offline)
   if (hTeam) {
     const hRec = ensureClubFanRating(ctx, hTeam.id);
     hRec.matchesHosted += 1;
@@ -1096,14 +1128,13 @@ export function settleMatchdayStadium(
     hRec.fairPriceSumRatio += anchor > 0 ? clamp(anchor / Math.max(100, settlement.homeTicketPriceRub), 0.4, 2.0) : 1;
 
     let deltaPts = 0;
-    if (settlement.fillPct >= 85) deltaPts += 2.6;
-    else if (settlement.fillPct >= 65) deltaPts += 1.4;
-    else if (settlement.fillPct < 35) deltaPts -= 0.8;
-    deltaPts += showItems.reduce((s, it) => s + it.ratingBoost * 0.45, 0);
-    deltaPts += (plan.homeOutreach || []).length * 0.8;
-    if (settlement.homeTicketPriceRub <= anchor * 0.9) deltaPts += 1.5;
-    else if (settlement.homeTicketPriceRub >= anchor * 1.65) deltaPts -= 1.2;
-    if (Number(f.hg ?? 0) > Number(f.ag ?? 0) && settlement.fillPct >= 70) deltaPts += 0.9;
+    if (evalRec.homeFanDelta != null && Number.isFinite(evalRec.homeFanDelta)) {
+      deltaPts = clamp(evalRec.homeFanDelta, -3.5, 4.5);
+    } else {
+      deltaPts = fillPct >= 75 ? 1.5 : fillPct >= 50 ? 0.5 : -0.6;
+      if (settlement.homeTicketPriceRub <= anchor * 0.9) deltaPts += 0.7;
+      else if (settlement.homeTicketPriceRub >= anchor * 1.65) deltaPts -= 0.8;
+    }
     appendRatingLog(
       hRec,
       `Домашний матч с «${aName}» (${fmtNumRu(settlement.totalAttendance)} зрит., ${settlement.fillPct}%)`,
@@ -1123,12 +1154,13 @@ export function settleMatchdayStadium(
       aRec.awaySubsidyRubTotal += discountPerTicket * settlement.awayBoughtSoldSeats;
     }
 
-    let deltaAwayPts = settlement.awayFans >= Math.max(200, Math.round(settlement.awayQuotaSeats * 0.75)) ? 1.8 : 0.6;
-    if (settlement.quotaRule.awayPaymentGuarantee) deltaAwayPts += 1.5;
-    if (settlement.awayBoughtSeats > 0 && discountPerTicket > 0) {
-      deltaAwayPts += clamp((discountPerTicket / Math.max(100, settlement.homeTicketPriceRub)) * 3.2, 0.5, 3.2);
+    let deltaAwayPts = 0;
+    if (evalRec.awayFanDelta != null && Number.isFinite(evalRec.awayFanDelta)) {
+      deltaAwayPts = clamp(evalRec.awayFanDelta, -2.5, 4.0);
+    } else {
+      deltaAwayPts = settlement.awayFans >= Math.round(base.awayQuotaSeats * 0.65) ? 1.2 : 0.4;
+      if (settlement.awayBoughtSeats > 0 && discountPerTicket > 0) deltaAwayPts += 0.8;
     }
-    deltaAwayPts += (plan.awayOutreach || []).length * 0.9;
     appendRatingLog(
       aRec,
       `Выезд к «${hName}» (${fmtNumRu(settlement.awayFans)} гостей${discountPerTicket > 0 ? `, скидка ${fmtRub(discountPerTicket)}` : ""})`,
@@ -1421,20 +1453,17 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
 
       if (b.homeTicketPriceRub !== undefined) {
         const p = Math.round(Number(b.homeTicketPriceRub));
-        if (!Number.isFinite(p) || p < 50 || p > 15000) {
-          return ctx.fail(res, "Укажите цену билета от 50 ₽ до 15 000 ₽", 400);
+        if (!Number.isFinite(p) || p < 100 || p > 5000) {
+          return ctx.fail(res, "Укажите среднюю цену билета от 100 ₽ до 5 000 ₽", 400);
         }
         plan.homeTicketPriceRub = p;
-        // Clamp away resale price so it never exceeds host price
+        // Clamp away resale price so it never exceeds host average price
         if (plan.awayResalePriceRub > p) plan.awayResalePriceRub = p;
       }
 
       const comp = String(f.comp || "rpl").toLowerCase();
-      if (comp === "fnl" || comp === "cup") {
-        plan.homeQuotaChoicePct = 10;
-      } else if (b.homeQuotaChoicePct !== undefined) {
-        plan.homeQuotaChoicePct = Number(b.homeQuotaChoicePct) === 10 ? 10 : 7;
-      }
+      plan.homeQuotaChoicePct = comp === "rpl" ? 7 : 10;
+      plan.awayPaymentGuarantee = false;
 
       if (Array.isArray(b.showActivities)) {
         const validSet = new Set<string>(SHOW_ACTIVITY_CATALOG.map((x) => x.id));
@@ -1470,35 +1499,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
       plan.homeConfiguredByClub = true;
       plan.homeUpdatedAt = new Date().toISOString();
       plan.autoActivatedMotShow = false;
-      if (!Array.isArray(plan.rewardedKeys)) plan.rewardedKeys = [];
-
-      const fanRec = ensureClubFanRating(ctx, req.tid);
-      let instantDelta = 0;
-      let newOutreachAdded = 0;
-      for (const oId of plan.homeOutreach) {
-        const rk = `h_out:${oId}`;
-        if (!plan.rewardedKeys.includes(rk)) {
-          plan.rewardedKeys.push(rk);
-          instantDelta += 0.6;
-          newOutreachAdded += 1;
-        }
-      }
-      for (const sId of plan.showActivities) {
-        const rk = `h_show:${sId}`;
-        if (!plan.rewardedKeys.includes(rk)) {
-          plan.rewardedKeys.push(rk);
-          instantDelta += 0.5;
-        }
-      }
-      if (instantDelta > 0) {
-        fanRec.outreachActions += newOutreachAdded;
-        appendRatingLog(
-          fanRec,
-          `План дня матча против «${ctx.tn(f.away)}» (активности/призыв болельщиков)`,
-          instantDelta,
-          f.id
-        );
-      }
       db.stadiumMatchPlans[f.id] = plan;
 
       ctx.save();
@@ -1513,7 +1513,7 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Away Club buys out away tickets, grants payment guarantees (for 10% quota in RPL), sets cheaper fan resale (RUB), rallies away fans
+  // Away Club buys out away tickets from fixed 7%/10% quota, sets cheaper fan resale (RUB), rallies away fans
   app.post("/api/club/stadium/away-tickets", ctx.needClub, (req: any, res: Response) => {
     try {
       const b = req.body || {};
@@ -1530,19 +1530,12 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
       const db = ctx.getDb();
       ensureStadiumActivitiesDb(db);
       const plan = getOrBuildDefaultPlan(ctx, f, { persist: true });
-      const prevDiscount = Math.max(0, plan.homeTicketPriceRub - plan.awayResalePriceRub);
-      const prevGuarantee = !!plan.awayPaymentGuarantee;
-      const prevOut = (plan.awayOutreach || []).length;
 
       const comp = String(f.comp || "rpl").toLowerCase();
-      if (b.awayPaymentGuarantee !== undefined) {
-        plan.awayPaymentGuarantee = !!b.awayPaymentGuarantee;
-      }
+      plan.awayPaymentGuarantee = false;
+      plan.homeQuotaChoicePct = comp === "rpl" ? 7 : 10;
       if (b.awayBuyoutPct !== undefined) {
         plan.awayBuyoutPct = clamp(Math.round(Number(b.awayBuyoutPct || 0)), 0, 100);
-      }
-      if (comp === "rpl" && plan.awayPaymentGuarantee) {
-        plan.awayBuyoutPct = 100;
       }
       if (b.awayResalePriceRub !== undefined) {
         const rp = Math.round(Number(b.awayResalePriceRub));
@@ -1570,44 +1563,13 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
       if (maxOutlayEur > Math.max(0, budgetEur) + 50_000) {
         return ctx.fail(
           res,
-          `Недостаточно бюджета для гарантий/выкупа билетов (требуется до €${fmtNumRu(maxOutlayEur)}, доступно €${fmtNumRu(budgetEur)})`,
+          `Недостаточно бюджета для выкупа гостевых билетов (требуется до €${fmtNumRu(maxOutlayEur)}, доступно €${fmtNumRu(budgetEur)})`,
           400
         );
       }
 
       plan.awayConfiguredByClub = true;
       plan.awayUpdatedAt = new Date().toISOString();
-      if (!Array.isArray(plan.rewardedKeys)) plan.rewardedKeys = [];
-
-      const fanRec = ensureClubFanRating(ctx, req.tid);
-      const newDiscount = plan.awayBuyoutPct > 0 ? Math.max(0, plan.homeTicketPriceRub - plan.awayResalePriceRub) : 0;
-      let instantDelta = 0;
-      let addedOut = 0;
-      if (plan.awayPaymentGuarantee && !plan.rewardedKeys.includes("a_guarantee")) {
-        plan.rewardedKeys.push("a_guarantee");
-        instantDelta += 0.8;
-      }
-      if (newDiscount > 0 && !plan.rewardedKeys.includes("a_discount")) {
-        plan.rewardedKeys.push("a_discount");
-        instantDelta += 0.7;
-      }
-      for (const oId of plan.awayOutreach) {
-        const rk = `a_out:${oId}`;
-        if (!plan.rewardedKeys.includes(rk)) {
-          plan.rewardedKeys.push(rk);
-          instantDelta += 0.5;
-          addedOut += 1;
-        }
-      }
-      if (instantDelta > 0) {
-        fanRec.outreachActions += addedOut;
-        appendRatingLog(
-          fanRec,
-          `Поддержка выезда к «${ctx.tn(f.home)}» (${plan.awayPaymentGuarantee ? "гарантии 10% + " : ""}${newDiscount > 0 ? `скидка фанатам ${fmtRub(newDiscount)}` : "призыв сектора"})`,
-          instantDelta,
-          f.id
-        );
-      }
       db.stadiumMatchPlans[f.id] = plan;
 
       ctx.save();

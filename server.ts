@@ -181,6 +181,7 @@ import {
   getClubFanRatingSummary,
   getClubMatchdayHub,
   registerStadiumActivitiesRoutes,
+  saveFixtureStadiumAiEvalFromMatch,
   settleMatchdayStadium,
   type StadiumActivitiesServerContext,
 } from "./server_stadium_activities.ts";
@@ -8405,6 +8406,13 @@ try {
         "firstHalfEffect": "кратко (до 15 слов) о вкате команды в 1-м тайме",
         "secondHalfEffect": "кратко (до 15 слов) о запасе сил во 2-м тайме (70–90 мин)"
       }
+    },
+    "stadium_eval": {
+      "totalAttendance": "целое 0..вместимость арены (ТОЛЬКО в 1-й части! Живая реалистичная посещаемость матча, определённая тобой без фиксированных +%)",
+      "awayFans": "целое 0..гостевая_квота (число приехавших болельщиков гостей внутри totalAttendance)",
+      "atmosphereSummary": "1–2 живых предложения по-русски об атмосфере на стадионе, реакции на цену билета, шоу и звуке трибун (без % и баллов)",
+      "homeFanDelta": "число -3.5..4.5 (честный народный вердикт о работе хозяев со стадионом, ценой и людьми)",
+      "awayFanDelta": "число -2.5..4.0 (честный народный вердикт о работе гостей с выездным сектором и фанатами)"
     },
     "halftime_digest": [
       "Факт 1 (рисунок, тактика и зоны): как работали тактические установки сторон, кто владел инициативой, темпом и через какие фланги/зоны шли атаки",
@@ -16853,11 +16861,38 @@ ${refInfo()}
   if (ctx.stadiumActivity) {
     const sa = ctx.stadiumActivity;
     const isOpeningOrPre = a <= 1 && !ctx.isExtraTimePhase;
-    u += `4.2. СТАДИОН, ПОСЕЩАЕМОСТЬ, ПРЕДМАТЧЕВОЕ ШОУ И ТРИБУНЫ:
-- Арена и зрители: «${sa.arenaName}», на матче присутствует ${Number(sa.totalAttendance || 0).toLocaleString("ru-RU")} из ${Number(sa.capacity || 0).toLocaleString("ru-RU")} зрит. (${sa.fillPct}%), из них гостевой сектор ${A} — ${Number(sa.awayFans || 0).toLocaleString("ru-RU")} болельщиков (квота ${sa.effectiveAwayQuotaPct}%${sa.awayBuyoutPct >= 50 ? `, клуб выкупил ${sa.awayBuyoutPct}% сектора и продал фанатам по ${sa.awayResalePriceRub} ₽` : ""}). Цена билетов хозяев: ${sa.homeTicketPriceRub} ₽.
-- Атмосфера на трибунах: ${sa.atmosphereLabel} (индекс домашнего шума ${sa.homeSupportScore}/100, гостевого сектора ${sa.awaySupportScore}/100).${sa.showHighlights ? `\n- Предматчевое шоу и активности: ${sa.showHighlights}.` : ""}${sa.homeAppealText ? `\n- Призыв хозяев к своим болельщикам: «${sa.homeAppealText}».` : ""}${sa.awayAppealText ? `\n- Призыв гостей к выездному сектору: «${sa.awayAppealText}».` : ""}${isOpeningOrPre && mode !== "light" && sa.showHighlights ? `\n- ОБЯЗАТЕЛЬНО В ПРЕМАТЧЕ (РАЗДЕЛ 0): опиши предматчевое шоу (${sa.showHighlights}), перекличку трибун и настрой гостевого сектора (${Number(sa.awayFans || 0).toLocaleString("ru-RU")} гостей) перед самым выходом команд!` : ""}
+    const settledAi = ctx.stadiumAiEval || sa.aiEval || null;
+    const capFmt = Number(sa.capacity || 0).toLocaleString("ru-RU");
+    const homeSeatsFmt = Number(sa.homeQuotaSeats || 0).toLocaleString("ru-RU");
+    const awaySeatsFmt = Number(sa.awayQuotaSeats || 0).toLocaleString("ru-RU");
+    const awayDiscountNote =
+      sa.awayBuyoutPct > 0
+        ? sa.awayResalePriceRub < sa.homeTicketPriceRub
+          ? `, клуб «${A}» выкупил ${sa.awayBuyoutPct}% сектора (${Number(sa.awayBoughtSeats || 0).toLocaleString("ru-RU")} бил.) и продаёт своим фанатам дешевле — по ${sa.awayResalePriceRub} ₽`
+          : `, клуб «${A}» выкупил ${sa.awayBuyoutPct}% гостевой квоты по ${sa.awayResalePriceRub} ₽`
+        : "";
+    const outHText = Array.isArray(sa.homeOutreachLabels) && sa.homeOutreachLabels.length ? sa.homeOutreachLabels.join(", ") : "";
+    const outAText = Array.isArray(sa.awayOutreachLabels) && sa.awayOutreachLabels.length ? sa.awayOutreachLabels.join(", ") : "";
+
+    u += `4.2. СТАДИОН, БИЛЕТЫ, ПРЕДМАТЧЕВОЕ ШОУ И ТРИБУНЫ:
+- Арена и квоты: «${sa.arenaName}» (вместимость ${capFmt} мест${sa.roofLabel ? `, крыша: ${sa.roofLabel}` : ""}). Квота хозяев: ${sa.effectiveHomeQuotaPct ?? (100 - Number(sa.effectiveAwayQuotaPct || 10))}% (${homeSeatsFmt} мест), квота гостей «${A}»: ${sa.effectiveAwayQuotaPct}% (${awaySeatsFmt} мест).
+- Билеты и акции: средняя цена билета хозяев — ${sa.homeTicketPriceRub} ₽ (${sa.priceFairnessLabel}; ориентир лиги ~${sa.fairAnchorRub} ₽)${awayDiscountNote}.${sa.showHighlights ? `\n- Предматчевое шоу и оформление: ${sa.showHighlights}.` : "\n- Предматчевое шоу: без специальной шоу-программы."}${outHText ? `\n- Работа «${H}» с болельщиками: ${outHText}.` : ""}${outAText ? `\n- Работа «${A}» с выездом: ${outAText}.` : ""}${sa.homeAppealText ? `\n- Призыв «${H}» к своим болельщикам: «${sa.homeAppealText}».` : ""}${sa.awayAppealText ? `\n- Призыв «${A}» к выездному сектору: «${sa.awayAppealText}».` : ""}`;
+
+    if (isOpeningOrPre && (!settledAi || mode === "light")) {
+      u += `
+- ЖИВАЯ ОЦЕНКА ТРИБУН НЕЙРОСЕТЬЮ (БЕЗ ФИКСИРОВАННЫХ +%): в реальном футболе ни одно шоу или призыв не гарантируют фиксированного «+X%» явки. Сам взвесь афишу, турнирную интригу, дерби/Матч тура, погоду и крышу, справедливость цены в ₽, масштаб предматчевого шоу, работу клубов с людьми и скидки гостям — и ВЕРНИ реалистичный итог в "state_at_end.stadium_eval" (${mode === "light" ? 'или корневом "stadium_eval"' : ""}): {"totalAttendance": целое 0..${sa.capacity}, "awayFans": целое 0..${sa.awayQuotaSeats}, "atmosphereSummary": "1–2 живых предложения об атмосфере без %", "homeFanDelta": число -3.5..4.5, "awayFanDelta": число -2.5..4.0}.${mode !== "light" && sa.showHighlights ? ` В ПРЕМАТЧЕ (РАЗДЕЛ 0) обязательно покажи предматчевое шоу (${sa.showHighlights}), реакцию трибун и настрой гостевого сектора!` : ""}
 
 `;
+    } else if (settledAi) {
+      u += `
+- ФАКТИЧЕСКАЯ КАРТИНА ТРИБУН НА ЭТОТ МАТЧ (ПРОДОЛЖЕНИЕ ИЗ 1-Й ЧАСТИ): на стадионе присутствует ${Number(settledAi.totalAttendance || 0).toLocaleString("ru-RU")} из ${capFmt} зрителей, включая ${Number(settledAi.awayFans || 0).toLocaleString("ru-RU")} гостевых болельщиков «${A}». Атмосфера: ${settledAi.atmosphereSummary}. Сохраняй эту живую картину трибун во 2-м тайме!
+
+`;
+    } else {
+      u += `
+
+`;
+    }
   }
   u += `5. \u0413\u041B\u0410\u0412\u041D\u042B\u0415 \u0422\u0420\u0415\u041D\u0415\u0420\u042B \u0418 \u0428\u0422\u0410\u0411:
 - ${H}: ${cInfo("home")}
@@ -16979,7 +17014,7 @@ ${lineText(ctx, "away")}
 
 ${broadcastBlock}
 
-Сгенерируй сводку всего матча (минуты 1–${mf.totalMinutes}, формат: ${mf.label}${tbRule.isCustom ? `, ${tbRule.shortLabel}` : ""}) строго в валидном JSON без markdown-обёртки: {"events":[...],"stats":{...},"energy_spent":{"Имя Фамилия":{"spent":число_0_60,"reason":"кратко за какую работу"}},"referee_eval":{"rating":число_5_0_9_5,"summary":"кратко оценка судейства"},"note":"..."}. Прематч и поминутная хроника не нужны. Голы указывай напрямую событиями "goal"/"own_goal" без предшествующего события "shot", а fulltime ставь на ${mf.totalMinutes}-й минуте.${ctx.friendlyConditions ? " Обязательно учти и буквально исполни все пользовательские условия матча!" : ""}
+Сгенерируй сводку всего матча (минуты 1–${mf.totalMinutes}, формат: ${mf.label}${tbRule.isCustom ? `, ${tbRule.shortLabel}` : ""}) строго в валидном JSON без markdown-обёртки: {"events":[...],"stats":{...},"energy_spent":{"Имя Фамилия":{"spent":число_0_60,"reason":"кратко за какую работу"}},"referee_eval":{"rating":число_5_0_9_5,"summary":"кратко оценка судейства"},"stadium_eval":{"totalAttendance":целое,"awayFans":целое,"atmosphereSummary":"кратко атмосфера трибун","homeFanDelta":число,"awayFanDelta":число},"note":"..."}. Прематч и поминутная хроника не нужны. Голы указывай напрямую событиями "goal"/"own_goal" без предшествующего события "shot", а fulltime ставь на ${mf.totalMinutes}-й минуте.${ctx.friendlyConditions ? " Обязательно учти и буквально исполни все пользовательские условия матча!" : ""}
 ОЦЕНКА ЭНЕРГИИ В "energy_spent": оцени индивидуально каждого игравшего игрока (старт + вышедшие на замену) по ПРОДЕЛАННОЙ РАБОТЕ, НЕ по шаблону минут: вратарь (ВР) почти стоит в воротах и тратит 3–11% (до 15% при шквале сейвов); защитник в низком блоке без беготни — 11–18%; обычный матч полевого — 18–28%; интенсивный прессинг/рывки по бровке/меньшинство — 30–46%; вышедшие в конце — 3–14%.`;
     if (String(ctx.adminMatchNote || "").trim()) {
       u += `\n\n[\u041F\u041E\u041C\u0415\u0422\u041A\u0410 \u0410\u0414\u041C\u0418\u041D\u0418\u0421\u0422\u0420\u0410\u0422\u041E\u0420\u0410 \u041F\u041E \u042D\u0422\u041E\u041C\u0423 \u041C\u0410\u0422\u0427\u0423 (\u0443\u0447\u0442\u0438 \u0432 \u0445\u043E\u0434\u0435 \u0438\u0433\u0440\u044B \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u044F\u0445, \u0441\u0442\u0440\u043E\u0433\u043E \u0441\u043E\u0431\u043B\u044E\u0434\u0430\u044F \u0444\u043E\u0440\u043C\u0430\u0442 JSON)]:\n${String(ctx.adminMatchNote).trim()}`;
@@ -19224,6 +19259,7 @@ function extractCanonicalMatchPayload(r: any) {
   const energySpent = rawState.energy_spent ?? rawState.fatigue_report ?? root.energy_spent ?? root.fatigue_report ?? null;
   const refereeEval = rawState.referee_eval ?? root.referee_eval ?? null;
   const awayLogisticsEval = rawState.away_logistics_eval ?? rawState.awayLogisticsEval ?? root.away_logistics_eval ?? null;
+  const stadiumEval = rawState.stadium_eval ?? rawState.stadiumEval ?? root.stadium_eval ?? root.stadiumEval ?? null;
   const interviewsPart1 = rawState.interviews_part1 ?? rawState.interviewsPart1 ?? root.interviews_part1 ?? null;
   const interviewsPost = rawState.interviews_post ?? rawState.interviewsPost ?? root.interviews_post ?? null;
   const ratings = Array.isArray(rawState.ratings) ? rawState.ratings : (Array.isArray(root.ratings) ? root.ratings : null);
@@ -19243,6 +19279,7 @@ function extractCanonicalMatchPayload(r: any) {
       energy_spent: energySpent,
       referee_eval: refereeEval,
       away_logistics_eval: awayLogisticsEval,
+      stadium_eval: stadiumEval,
       interviews_part1: interviewsPart1,
       interviews_post: interviewsPost,
       ratings,
@@ -19330,6 +19367,10 @@ async function genPeriod(a, b, ctx, prev, note, depth = 0, onAtomicSuccess?: (se
           neutralField: !!ctx.neutralField
         };
         saveFixtureLogisticsAiEvalFromMatch(getLogisticsCtx(), liveFix, payload.stateAtEnd.away_logistics_eval, ctx.weather);
+        const savedStadEval = saveFixtureStadiumAiEvalFromMatch(getStadiumActCtx(), liveFix, payload.stateAtEnd.stadium_eval);
+        if (savedStadEval) {
+          ctx.stadiumAiEval = savedStadEval;
+        }
         if (ctx.sides?.home?.id && ctx.sides?.away?.id) {
           ctx.awayLogistics = {
             home: getAwayLogisticsMatchImpact(getLogisticsCtx(), liveFix, ctx.sides.home.id),
@@ -19411,12 +19452,13 @@ async function genPeriod(a, b, ctx, prev, note, depth = 0, onAtomicSuccess?: (se
 var LIGHT_SYS_ADD = `
 
 ═══ РЕЖИМ СВОДКИ МАТЧА (ПЕРЕОПРЕДЕЛЯЕТ РАЗДЕЛ 2 ПРОМТА ПРО SHOT->GOAL И РАЗДЕЛ 11) ═══
-Это матч нижней лиги или медиалиги: поминутная хроника, прематч (раздел 0) и послематчевые реплики не нужны. Учитывай ВСЕ входные данные (профили, стиль и форму игроков, место в таблице, тренеров, схемы, конкретные тактические установки, тренировочный процесс, речь тренера, погоду, газон, мотивацию, целевой сценарий матча), но верни только итог одним JSON: {"events":[...],"stats":{...},"energy_spent":{...},"referee_eval":{"rating":число_5_0_9_5,"summary":"..."},"note":"..."}.
+Это матч нижней лиги или медиалиги: поминутная хроника, прематч (раздел 0) и послематчевые реплики не нужны. Учитывай ВСЕ входные данные (профили, стиль и форму игроков, место в таблице, тренеров, схемы, конкретные тактические установки, тренировочный процесс, речь тренера, погоду, газон, мотивацию, целевой сценарий матча), но верни только итог одним JSON: {"events":[...],"stats":{...},"energy_spent":{...},"referee_eval":{"rating":число_5_0_9_5,"summary":"..."},"stadium_eval":{"totalAttendance":целое,"awayFans":целое,"atmosphereSummary":"...","homeFanDelta":число,"awayFanDelta":число},"note":"..."}.
 events — только значимые события всего матча (по указанному во входных данных формату времени): все голы и автоголы (players: [автор, ассистент, если есть]), пенальти, жёлтые и красные карточки (включая редкие карточки тренеру/штабу через "person" + "role": "head"|"staff", "players": [] или запасному на скамейке через "players": ["Имя со скамейки"]), травмы, замены, ошибки судьи/VAR, событие fulltime в конце основного времени. Не более 30 событий, text — одна короткая строка. Поля min/sec/team/type/players/text — как в разделе 11. Никаких pass/dribble/shot/save/possession — голы указываются сразу событием "goal" или "own_goal" БЕЗ отдельного "shot".
 ОБЯЗАТЕЛЬНО: строго соблюдай заданный во входных данных целевой счёт и количество голов каждой команды (НИ В КОЕМ СЛУЧАЕ не своди матчи к 1:1, если целевой счёт иной!). Передай характер и нерв именно этого матча по турнирной мотивации (битва за 1-е место/вылет, дерби, товарищеский матч), а не усреднённый шаблон.
 stats — {"home":{"shots":int,"shots_on_target":int,"xg":число,"corners":int,"fouls":int,"offsides":int,"tackles":int,"possession":int},"away":{...}}. Цифры согласованы с событиями: удары в створ не меньше голов, удары не меньше ударов в створ, фолов не меньше карточек, владение двух команд в сумме 100.
 energy_spent — {"Имя Фамилия":{"spent":целое_0_60,"reason":"кратко за какую работу"}} для каждого участника матча по реальной работе на поле (ВР: 3–11%, спокойный ЦЗ: 10–18%, обычный полевой: 18–28%, высокий прессинг/рывки: 30–46%, выход в конце: 3–14%).
 referee_eval — {"rating":число_5_0_9_5,"summary":"одно предложение оценки работы судьи в этом матче"}.
+stadium_eval — живая оценка трибун и посещаемости на основе афиши, погоды, цены билетов, шоу и работы с болельщиками (без фиксированных +%).
 note — одно предложение об игре, отражающее реальный ход, сценарий и итоговый счёт матча. Счёт движок считает по событиям goal/own_goal.`;
 
 function lightRand() {
@@ -19596,9 +19638,7 @@ function computeLightMatchProfile(ctx: any) {
   const attEdgeH = (mH.att - mA.def) * 0.035;
   const attEdgeA = (mA.att - mH.def) * 0.035;
   const awayMitigation = ctx?.awayLogistics?.away?.isAwayTravel ? Number(ctx.awayLogistics.away.homeEdgeMitigation || 0) : 0;
-  const crowdDelta = ctx?.stadiumActivity ? Number(ctx.stadiumActivity.crowdHomeEdgeDelta || 0) : 0;
-  const awayCrowdMitigation = ctx?.stadiumActivity ? Number(ctx.stadiumActivity.awayCrowdMitigation || 0) : 0;
-  const homeEdge = ctx?.neutralField ? 0 : clamp(0.24 + crowdDelta - awayMitigation - awayCrowdMitigation, 0.08, 0.31);
+  const homeEdge = ctx?.neutralField ? 0 : clamp(0.24 - awayMitigation, 0.08, 0.30);
 
   // Tempo & openness roll combines natural variety with coaches' tactical intentions
   const uTempo = lightRand();
@@ -19889,10 +19929,21 @@ async function genLight(ctx) {
   let issues = "", lastErr = "", lastErrorObj: any = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const user = buildUser(ctx, 1, totalMin, null, issues, "light") + "\n\nВерни сводку в режиме сводки: JSON {events, stats, energy_spent, referee_eval, note}.";
+      const user = buildUser(ctx, 1, totalMin, null, issues, "light") + "\n\nВерни сводку в режиме сводки: JSON {events, stats, energy_spent, referee_eval, stadium_eval, note}.";
       if (!ctx.prompt1) ctx.prompt1 = user;
       const r = await llmJSON(sys, user, { task: "match-light", temp: 0.9, max: 16e3 });
       const payload = extractCanonicalMatchPayload(r);
+      const liveFixLight = fx(ctx.fid) || {
+        id: ctx.fid,
+        home: ctx.sides?.home?.id,
+        away: ctx.sides?.away?.id,
+        date: ctx.date,
+        time: ctx.time,
+        comp: ctx.compId,
+        neutralField: !!ctx.neutralField
+      };
+      const savedStadLight = saveFixtureStadiumAiEvalFromMatch(getStadiumActCtx(), liveFixLight, payload.stateAtEnd.stadium_eval);
+      if (savedStadLight) ctx.stadiumAiEval = savedStadLight;
       const rawEvents = payload.rawEvents;
       let events = normalizeEvents(rawEvents, 1, totalMin, ctx, [], 0, { strictLegionSub: attempt === 0 });
       let stats = payload.stats || null;
